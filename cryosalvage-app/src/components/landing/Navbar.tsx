@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { motion, useScroll, useSpring } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { CryoSalvageLogo } from "./CryoSalvageLogo";
 import { Lang } from "@/lib/i18n";
@@ -16,6 +17,12 @@ type SectionId = "overview" | "mission-control" | "impact";
 export function Navbar({ lang, onToggleLang }: Props) {
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>("overview");
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 28,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     const onScroll = () => {
@@ -40,30 +47,48 @@ export function Navbar({ lang, onToggleLang }: Props) {
 
   const linkClass = (id: SectionId) =>
     activeSection === id
-      ? "text-[#08B4CB] font-semibold transition-colors"
-      : "text-[#B0C5DF] hover:text-[#F4F7FA] transition-colors";
+      ? "relative py-1 text-[#F4F7FA] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08B4CB]/80 focus-visible:ring-offset-4 focus-visible:ring-offset-[#081525] rounded-sm"
+      : "relative py-1 text-[#DFE9F1]/75 hover:text-[#F4F7FA] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08B4CB]/80 focus-visible:ring-offset-4 focus-visible:ring-offset-[#081525] rounded-sm";
+
+  const activeIndicator = (id: SectionId) =>
+    activeSection === id ? (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 h-[2px] w-4 rounded-full bg-[#08B4CB] shadow-[0_0_8px_rgba(8,180,203,0.65)]"
+      />
+    ) : null;
 
   return (
-    <header className="fixed top-4 inset-x-0 z-50 px-4 sm:px-6 pointer-events-none">
+    <header className="fixed top-3.5 sm:top-4 inset-x-0 z-50 px-3.5 sm:px-6 pointer-events-none">
       <nav
         aria-label="Primary navigation"
-        className={`pointer-events-auto max-w-6xl mx-auto rounded-2xl px-4 sm:px-6 h-16 flex items-center justify-between transition-all duration-300 ${
+        className={`relative overflow-hidden pointer-events-auto max-w-6xl mx-auto rounded-2xl px-4 sm:px-6 h-[60px] sm:h-16 flex items-center justify-between transition-all duration-300 ${
           scrolled
-            ? "bg-[#081525]/95 backdrop-blur-xl border border-[#08B4CB]/25 shadow-[0_8px_24px_rgba(8,21,37,0.4)]"
-            : "bg-[#102640]/75 backdrop-blur-md border border-white/15"
+            ? "bg-[#081525]/88 backdrop-blur-xl border border-[#08B4CB]/28 shadow-[inset_0_1px_0_rgba(244,247,250,0.06),0_12px_32px_rgba(8,21,37,0.52)]"
+            : "bg-[#102640]/62 backdrop-blur-lg border border-[#F4F7FA]/12 shadow-[inset_0_1px_0_rgba(244,247,250,0.05),0_8px_24px_rgba(8,21,37,0.28)]"
         }`}
       >
-        <a href="#overview" className="shrink-0 focus-visible:outline-2 focus-visible:outline-[#08B4CB] rounded-lg">
+        {/* Scroll-linked cyan progress hairline */}
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: smoothProgress, transformOrigin: lang === "ar" ? "right" : "left" }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#08B4CB] via-[#2563EB] to-[#119C76]"
+        />
+        <a
+          href="#overview"
+          className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08B4CB]/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#081525]"
+        >
           <CryoSalvageLogo size={32} animated={true} />
         </a>
 
-        <div className="hidden md:flex items-center gap-8 text-[13px] font-medium">
+        <div className="hidden md:flex items-center gap-7 lg:gap-9 text-[13px] font-medium tracking-[0.01em]">
           <a
             href="#overview"
             aria-current={activeSection === "overview" ? "location" : undefined}
             className={linkClass("overview")}
           >
             {lang === "ar" ? "الرئيسية" : "Overview"}
+            {activeIndicator("overview")}
           </a>
           <a
             href="#mission-control"
@@ -71,6 +96,7 @@ export function Navbar({ lang, onToggleLang }: Props) {
             className={linkClass("mission-control")}
           >
             {lang === "ar" ? "الوكيل الحي" : "Live Agent"}
+            {activeIndicator("mission-control")}
           </a>
           <a
             href="#impact"
@@ -78,22 +104,23 @@ export function Navbar({ lang, onToggleLang }: Props) {
             className={linkClass("impact")}
           >
             {lang === "ar" ? "الأثر" : "Impact"}
+            {activeIndicator("impact")}
           </a>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={onToggleLang}
             aria-label="Switch Language"
-            className="rounded-lg border border-white/15 bg-white/5 hover:bg-white/12 px-2.5 py-1.5 font-mono text-xs font-semibold text-[#F4F7FA] transition cursor-pointer"
+            className="rounded-lg border border-[#F4F7FA]/15 bg-[#F4F7FA]/[0.04] hover:bg-[#F4F7FA]/[0.1] hover:border-[#F4F7FA]/25 px-2.5 py-1.5 font-mono text-xs font-semibold tracking-wider text-[#F4F7FA] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08B4CB]/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#081525] cursor-pointer"
           >
             {lang === "en" ? "AR" : "EN"}
           </button>
 
           <Link
             href="/demo"
-            className="group inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#08B4CB] to-[#2563EB] px-4 py-2 text-xs font-bold text-[#081525] shadow-[0_4px_18px_rgba(8,180,203,0.22)] hover:shadow-[0_6px_24px_rgba(8,180,203,0.34)] transition"
+            className="group inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#08B4CB] to-[#2563EB] px-3.5 sm:px-4 py-2 text-xs font-bold tracking-[0.01em] text-[#081525] shadow-[inset_0_1px_0_rgba(244,247,250,0.32),0_4px_18px_rgba(8,180,203,0.24)] hover:shadow-[inset_0_1px_0_rgba(244,247,250,0.42),0_6px_24px_rgba(8,180,203,0.38)] hover:-translate-y-px transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08B4CB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#081525]"
           >
             <span>{lang === "ar" ? "تشغيل العرض" : "Launch Demo"}</span>
             <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

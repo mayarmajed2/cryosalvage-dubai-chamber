@@ -184,6 +184,12 @@ const NINE_STAGES = [
   { id: 8, short: "08 Approvals", status: "Awaiting approvals" },
 ];
 
+const CURVE_ENDPOINTS: Record<PathwayId, { x: number; y: number }> = {
+  green: { x: 192, y: 22 },
+  red: { x: 192, y: 14 },
+  pharma: { x: 192, y: 24 },
+};
+
 interface Props {
   lang: Lang;
   telemetry: SharedTelemetry;
@@ -276,6 +282,7 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
 
   const packetsToCore = running && activeStage >= 1 && activeStage <= 4;
   const packetsToWorkflows = running && activeStage >= 5 && activeStage <= 7;
+  const curveEnd = CURVE_ENDPOINTS[pathway];
 
   return (
     <section
@@ -355,65 +362,142 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
         </div>
 
         {/* VISUAL MISSION CONTROL CANVAS */}
-        <div className="bg-[#102640]/80 backdrop-blur-md border border-[#08B4CB]/22 shadow-[0_20px_60px_rgba(8,21,37,0.5)] rounded-3xl p-5 sm:p-7 space-y-6">
+        <div className="bg-[#102640]/80 backdrop-blur-md border border-[#08B4CB]/22 shadow-[0_24px_70px_rgba(8,21,37,0.58)] rounded-3xl p-5 sm:p-7 space-y-6">
           {/* ROW 1: Live Telemetry --(data packets)--> CENTRAL AI CORE ---> 9-Stage Pipeline */}
-          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
             {/* LEFT: Synchronized Thermal Curve & Clear Time Distinctions */}
-            <div className="lg:col-span-4 rounded-2xl bg-[#081525]/88 border border-white/10 p-4 space-y-3 relative">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-[#F4F7FA] font-bold">{sc.container}</span>
-                <span className="flex items-center gap-1 font-mono text-xs text-[#E5A32B] font-bold">
+            <div className="lg:col-span-4 rounded-2xl bg-[#081525]/92 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-4 sm:p-5 flex flex-col justify-between gap-3.5 relative">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: accent, boxShadow: `0 0 8px ${accent}99` }}
+                  />
+                  <span dir="ltr" className="font-mono text-xs text-[#F4F7FA] font-bold tracking-tight tabular-nums truncate">
+                    {sc.container}
+                  </span>
+                </div>
+                <span
+                  dir="ltr"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#E5A32B]/12 border border-[#E5A32B]/30 px-2.5 py-0.5 font-mono text-xs text-[#E5A32B] font-bold tabular-nums shrink-0"
+                >
                   <Thermometer className="h-3.5 w-3.5" />
                   {displayTemp}
                 </span>
               </div>
 
-              <svg viewBox="0 0 200 68" className="w-full h-16" aria-label="Simulated temperature history">
-                <line x1="8" y1="26" x2="192" y2="26" stroke={accent} strokeOpacity="0.35" strokeDasharray="3 3" />
-                <motion.path
-                  key={`${pathway}-${runCount}`}
-                  d={sc.tempCurve}
-                  fill="none"
-                  stroke={accent}
-                  strokeWidth="2.6"
-                  strokeLinecap="round"
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: activeStage >= 1 ? 1 : 0 }}
-                  transition={{ duration: 0.8 }}
-                />
-              </svg>
+              <div className="rounded-xl bg-[#0B1C33]/65 border border-white/[0.06] px-2 pt-2.5 pb-1.5">
+                <svg viewBox="0 0 200 68" className="w-full h-[74px]" aria-label="Simulated temperature history">
+                  <defs>
+                    <linearGradient id={`curve-fill-${pathway}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={accent} stopOpacity="0.28" />
+                      <stop offset="100%" stopColor={accent} stopOpacity="0" />
+                    </linearGradient>
+                    <filter id={`peak-glow-${pathway}`} x="-80%" y="-80%" width="260%" height="260%">
+                      <feGaussianBlur stdDeviation="2.6" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+
+                  {/* Subtle baseline grid */}
+                  <line x1="8" y1="12" x2="192" y2="12" stroke="#DFE9F1" strokeOpacity="0.06" strokeWidth="1" />
+                  <line x1="8" y1="26" x2="192" y2="26" stroke={accent} strokeOpacity="0.38" strokeWidth="1" strokeDasharray="3 3" />
+                  <line x1="8" y1="42" x2="192" y2="42" stroke="#DFE9F1" strokeOpacity="0.07" strokeWidth="1" />
+                  <line x1="8" y1="58" x2="192" y2="58" stroke="#DFE9F1" strokeOpacity="0.1" strokeWidth="1" />
+                  {[54, 100, 146].map((gx) => (
+                    <line key={gx} x1={gx} y1="10" x2={gx} y2="60" stroke="#DFE9F1" strokeOpacity="0.045" strokeWidth="1" />
+                  ))}
+
+                  {/* Subtle gradient area under curve */}
+                  <motion.path
+                    key={`area-${pathway}-${runCount}`}
+                    d={`${sc.tempCurve} L 192 62 L 8 62 Z`}
+                    fill={`url(#curve-fill-${pathway})`}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: activeStage >= 1 ? 1 : 0 }}
+                    transition={{ duration: 0.7 }}
+                  />
+
+                  {/* Main temperature curve */}
+                  <motion.path
+                    key={`${pathway}-${runCount}`}
+                    d={sc.tempCurve}
+                    fill="none"
+                    stroke={accent}
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: activeStage >= 1 ? 1 : 0 }}
+                    transition={{ duration: 0.8 }}
+                  />
+
+                  {/* Peak / current endpoint dot with subtle glow */}
+                  {activeStage >= 1 && (
+                    <motion.g
+                      key={`dot-${pathway}-${runCount}`}
+                      initial={{ opacity: 0, scale: 0.4 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.35, delay: 0.65 }}
+                      style={{ transformOrigin: `${curveEnd.x}px ${curveEnd.y}px` }}
+                    >
+                      <circle
+                        cx={curveEnd.x}
+                        cy={curveEnd.y}
+                        r="6.5"
+                        fill={accent}
+                        fillOpacity="0.22"
+                      />
+                      <circle
+                        cx={curveEnd.x}
+                        cy={curveEnd.y}
+                        r="3.2"
+                        fill="#F4F7FA"
+                        stroke={accent}
+                        strokeWidth="1.8"
+                        filter={`url(#peak-glow-${pathway})`}
+                      />
+                    </motion.g>
+                  )}
+                </svg>
+              </div>
 
               <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-lg bg-white/5 px-2.5 py-2">
-                  <div className="text-[11px] text-[#B0C5DF]">Shelf Life</div>
-                  <div className="font-mono text-[#F4F7FA] font-bold text-xs">
+                <div className="rounded-xl bg-white/[0.04] border border-white/[0.06] px-2.5 py-2 text-start">
+                  <div className="text-[11px] text-[#B0C5DF]/85 leading-tight">Shelf Life</div>
+                  <div dir="ltr" className="mt-0.5 font-mono text-[#F4F7FA] font-bold text-xs tabular-nums">
                     {activeStage >= 2 ? sc.rul : "…"}
                   </div>
                 </div>
-                <div className="rounded-lg bg-white/5 px-2.5 py-2">
-                  <div className="text-[11px] text-[#B0C5DF]">Intervene</div>
-                  <div className="font-mono text-[#08B4CB] font-bold text-xs flex items-center gap-1">
+                <div className="rounded-xl bg-white/[0.04] border border-white/[0.06] px-2.5 py-2 text-start">
+                  <div className="text-[11px] text-[#B0C5DF]/85 leading-tight">Intervene</div>
+                  <div dir="ltr" className="mt-0.5 font-mono text-[#08B4CB] font-bold text-xs flex items-center gap-1 tabular-nums">
                     <Clock className="h-3 w-3 shrink-0" />
                     {hh}:{mm}
                   </div>
                 </div>
-                <div className="rounded-lg bg-white/5 px-2.5 py-2">
-                  <div className="text-[11px] text-[#B0C5DF]">Cargo Value</div>
-                  <div className="font-mono text-[#F4F7FA] font-bold text-xs">{sc.value}</div>
+                <div className="rounded-xl bg-white/[0.04] border border-white/[0.06] px-2.5 py-2 text-start">
+                  <div className="text-[11px] text-[#B0C5DF]/85 leading-tight">Cargo Value</div>
+                  <div dir="ltr" className="mt-0.5 font-mono text-[#F4F7FA] font-bold text-xs tabular-nums">
+                    {sc.value}
+                  </div>
                 </div>
               </div>
 
               {/* Animated Data Packets: Container Telemetry -> AI Core (Stages 1–4) */}
               <div
                 aria-hidden="true"
-                className="hidden lg:block pointer-events-none absolute -right-7 top-1/2 -translate-y-1/2 w-8 h-3"
+                className="hidden lg:block pointer-events-none absolute -end-7 top-1/2 -translate-y-1/2 w-8 h-3 rtl:rotate-180"
               >
                 <div className="absolute inset-x-0 top-1/2 h-px bg-[#08B4CB]/30" />
                 {packetsToCore &&
                   [0, 1].map((idx) => (
                     <motion.span
                       key={`in-pkt-${runCount}-${idx}`}
-                      className="absolute top-1/2 -translate-y-1/2 h-2 w-2 rounded-full bg-[#08B4CB]"
+                      className="absolute top-1/2 -translate-y-1/2 h-2 w-2 rounded-full bg-[#08B4CB] shadow-[0_0_8px_#08B4CB]"
                       initial={{ left: 0, opacity: 0 }}
                       animate={{ left: ["0%", "100%"], opacity: [0, 1, 0] }}
                       transition={{
@@ -428,58 +512,92 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
             </div>
 
             {/* CENTER: PULSING DIGITAL AI CORE WITH STATE-DRIVEN ACTION LABEL */}
-            <div className="lg:col-span-4 flex flex-col items-center justify-center py-2 text-center">
-              <div className="relative h-44 w-44 flex items-center justify-center">
+            <div className="lg:col-span-4 flex flex-col items-center justify-center py-3 text-center">
+              <div className="relative h-48 w-48 flex items-center justify-center">
+                {/* Ambient core halo */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-4 rounded-full blur-2xl opacity-25 transition-colors duration-500"
+                  style={{ backgroundColor: accent }}
+                />
+
+                {/* Outer precision dashed ring */}
                 <motion.div
                   animate={running ? { rotate: 360 } : { rotate: 0 }}
-                  transition={running ? { duration: 7, repeat: Infinity, ease: "linear" } : { duration: 0.5 }}
+                  transition={running ? { duration: 9, repeat: Infinity, ease: "linear" } : { duration: 0.5 }}
                   className="absolute inset-0 rounded-full border border-dashed"
-                  style={{ borderColor: `${accent}55` }}
+                  style={{ borderColor: `${accent}42` }}
                 />
+
+                {/* Middle hairline orbital ring */}
                 <motion.div
                   animate={running ? { rotate: -360 } : { rotate: 0 }}
-                  transition={running ? { duration: 5, repeat: Infinity, ease: "linear" } : { duration: 0.5 }}
-                  className="absolute inset-3.5 rounded-full border"
-                  style={{ borderColor: `${accent}65` }}
+                  transition={running ? { duration: 5.5, repeat: Infinity, ease: "linear" } : { duration: 0.5 }}
+                  className="absolute inset-3 rounded-full border"
+                  style={{ borderColor: `${accent}60` }}
                 >
                   <span
                     className="absolute -top-1 left-1/2 -translate-x-1/2 h-2 w-2 rounded-full"
-                    style={{ backgroundColor: accent }}
+                    style={{ backgroundColor: accent, boxShadow: `0 0 10px ${accent}` }}
                   />
                 </motion.div>
+
+                {/* Inner stabilizer ring */}
                 <div
-                  className="relative z-10 h-28 w-28 rounded-full bg-[#081525] border-2 flex flex-col items-center justify-center transition-colors duration-500 px-2"
+                  className="absolute inset-6 rounded-full border"
+                  style={{ borderColor: `${accent}24` }}
+                />
+
+                {/* Core medallion */}
+                <div
+                  className="relative z-10 h-[118px] w-[118px] rounded-full bg-gradient-to-b from-[#102640] via-[#0A1A2F] to-[#081525] border-[1.75px] shadow-[0_0_28px_rgba(8,21,37,0.85),inset_0_1px_1px_rgba(255,255,255,0.12)] flex flex-col items-center justify-center transition-colors duration-500 px-2"
                   style={{ borderColor: accent }}
                 >
-                  <Cpu className="h-5 w-5 mb-1" style={{ color: accent }} />
-                  <span className="font-mono text-[11px] font-bold tracking-wider text-[#F4F7FA]">
+                  <div
+                    className="h-8 w-8 rounded-full flex items-center justify-center mb-1 border"
+                    style={{ backgroundColor: `${accent}18`, borderColor: `${accent}40` }}
+                  >
+                    <Cpu className="h-4 w-4" style={{ color: accent }} />
+                  </div>
+                  <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-[#F4F7FA]">
                     AI CORE
                   </span>
-                  <span className="font-mono text-[11px]" style={{ color: accent }}>
+                  <span dir="ltr" className="mt-0.5 font-mono text-[11px] font-semibold tabular-nums" style={{ color: accent }}>
                     {running ? `${elapsedSec.toFixed(1)}s` : `${hh}:${mm}:${ss}`}
                   </span>
                 </div>
               </div>
 
               {/* State-Driven Contextual Action Label */}
-              <div aria-live="polite" className="mt-2 text-xs font-semibold text-[#F4F7FA]">
-                {coreStatusText}
+              <div
+                aria-live="polite"
+                className="mt-2.5 inline-flex items-center gap-2 text-xs font-semibold text-[#F4F7FA] max-w-[260px]"
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full shrink-0 ${running ? "animate-pulse" : ""}`}
+                  style={{ backgroundColor: accent }}
+                />
+                <span className="truncate">{coreStatusText}</span>
               </div>
 
               {/* Distinct, Non-Conflicting Safety Status Pill */}
               <div
-                className="mt-1.5 rounded-full border px-3 py-1 font-mono text-[11px] font-bold tracking-wide"
-                style={{ borderColor: `${accent}55`, backgroundColor: `${accent}16`, color: accent }}
+                className="mt-2 inline-flex items-center justify-center rounded-full border px-3 py-1 font-mono text-[10px] sm:text-[11px] font-bold tracking-wider shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                style={{ borderColor: `${accent}50`, backgroundColor: `${accent}14`, color: accent }}
               >
                 {safetyStatusBadge}
               </div>
             </div>
 
             {/* RIGHT: Progressive Autonomous Pipeline + Synchronized Recovery Estimate */}
-            <div className="lg:col-span-4 rounded-2xl bg-[#081525]/88 border border-white/10 p-4 space-y-3">
-              <div className="flex items-center justify-between text-xs text-[#B0C5DF]">
+            <div className="lg:col-span-4 rounded-2xl bg-[#081525]/92 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+              <div className="flex items-center justify-between gap-2 text-xs text-[#B0C5DF]">
                 <span className="font-semibold text-[#F4F7FA]">Autonomous Pipeline</span>
-                <span className="font-mono text-[11px]" style={{ color: accent }}>
+                <span
+                  dir="ltr"
+                  className="font-mono text-[11px] font-semibold truncate rounded-full bg-white/[0.04] border border-white/10 px-2 py-0.5 tabular-nums"
+                  style={{ color: accent }}
+                >
                   {sc.cargo}
                 </span>
               </div>
@@ -491,37 +609,48 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
                   return (
                     <div
                       key={st.id}
-                      className={`rounded-lg border px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] font-medium transition ${
+                      className={`rounded-lg border px-2.5 py-2 flex items-center gap-1.5 text-[11px] font-medium transition-colors ${
                         current
-                          ? "bg-[#08B4CB]/18 border-[#08B4CB]/55 text-[#F4F7FA]"
+                          ? "bg-[#08B4CB]/18 border-[#08B4CB]/60 text-[#F4F7FA] shadow-[0_0_14px_rgba(8,180,203,0.16)]"
                           : done
-                            ? "bg-white/6 border-white/15 text-[#F4F7FA]"
-                            : "bg-transparent border-white/5 text-[#B0C5DF]/40"
+                            ? "bg-[#102640]/65 border-white/14 text-[#DFE9F1]"
+                            : "bg-white/[0.015] border-dashed border-white/[0.08] text-[#B0C5DF]/40"
                       }`}
                     >
-                      <CheckCircle2
-                        className="h-3.5 w-3.5 shrink-0"
-                        style={{ color: done ? accent : "rgba(176,197,223,0.28)" }}
-                      />
-                      <span className="truncate">{st.short}</span>
+                      {current ? (
+                        <span className="h-3.5 w-3.5 rounded-full flex items-center justify-center shrink-0">
+                          <span
+                            className="h-2 w-2 rounded-full animate-pulse"
+                            style={{ backgroundColor: accent, boxShadow: `0 0 8px ${accent}` }}
+                          />
+                        </span>
+                      ) : (
+                        <CheckCircle2
+                          className="h-3.5 w-3.5 shrink-0"
+                          style={{ color: done ? accent : "rgba(176,197,223,0.24)" }}
+                        />
+                      )}
+                      <span dir="ltr" className="truncate tabular-nums">{st.short}</span>
                     </div>
                   );
                 })}
               </div>
 
               {/* Stage 9 Dispatch Indicator + Recommended Recovery (Never $0 with stale offers!) */}
-              <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-xs">
-                <span className="text-[#B0C5DF] flex items-center gap-1.5 font-medium">
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-white/[0.04] border border-white/[0.08] px-3 py-2.5 text-xs">
+                <span className="text-[#B0C5DF] flex items-center gap-1.5 font-medium min-w-0 truncate">
                   {pathway === "pharma" ? (
-                    <FlaskConical className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <FlaskConical className="h-3.5 w-3.5 text-[#2563EB] shrink-0" />
                   ) : pathway === "red" ? (
-                    <ShieldAlert className="h-3.5 w-3.5 text-[#EF4444]" />
+                    <ShieldAlert className="h-3.5 w-3.5 text-[#EF4444] shrink-0" />
                   ) : (
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#119C76]" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#119C76] shrink-0" />
                   )}
-                  {planRecommended ? "Recommended Recovery" : "Potential Recovery"}
+                  <span className="truncate">
+                    {planRecommended ? "Recommended Recovery" : "Potential Recovery"}
+                  </span>
                 </span>
-                <span className="font-mono font-bold text-[#119C76]">
+                <span dir="ltr" className="font-mono font-bold text-[#119C76] tabular-nums shrink-0">
                   {planRecommended
                     ? sc.recovery
                     : workflowsActive
@@ -567,46 +696,54 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
           </div>
 
           {/* ROW 2: 3 PARALLEL WORKFLOW INTERFACES (Hover = live action, Click = inspect detail) */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
             {/* 1. INSURANCE SCANNER */}
             <button
               type="button"
               onClick={() =>
                 setInspectedWorkflow((w) => (w === "insurance" ? null : "insurance"))
               }
-              className={`group text-left relative rounded-2xl bg-[#081525]/88 border p-4 space-y-3 overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#08B4CB] ${
+              className={`group text-start relative rounded-2xl bg-[#081525]/92 border p-4 sm:p-5 flex flex-col justify-between gap-3.5 overflow-hidden transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08B4CB]/70 hover:bg-[#0B1B30]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] ${
                 inspectedWorkflow === "insurance"
-                  ? "border-[#08B4CB]"
-                  : "border-white/10 hover:border-[#08B4CB]/50"
+                  ? "border-[#08B4CB] shadow-[0_0_24px_rgba(8,180,203,0.16)]"
+                  : "border-white/10 hover:border-[#08B4CB]/55"
               }`}
             >
               {activeStage === 5 && (
                 <div className="animate-scan-sweep pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-transparent via-[#08B4CB]/16 to-transparent" />
               )}
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-xs font-bold text-[#F4F7FA]">
-                  <FileText className="h-4 w-4 text-[#08B4CB]" />
-                  01 · Insurance
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-xs font-bold text-[#F4F7FA] min-w-0 truncate">
+                  <FileText className="h-4 w-4 text-[#08B4CB] shrink-0" />
+                  <span className="truncate">01 · Insurance</span>
                 </span>
-                <span className="font-mono text-[11px] font-semibold text-[#119C76]">
+                <span
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide ${
+                    docsGenerated
+                      ? "bg-[#119C76]/14 border-[#119C76]/35 text-[#119C76]"
+                      : workflowsActive
+                        ? "bg-[#08B4CB]/14 border-[#08B4CB]/35 text-[#08B4CB]"
+                        : "bg-white/[0.04] border-white/10 text-[#B0C5DF]/65"
+                  }`}
+                >
                   {docsGenerated ? "DRAFT READY · SIM" : workflowsActive ? "EXTRACTING…" : "STANDBY"}
                 </span>
               </div>
-              <div className="rounded-xl bg-[#08B4CB]/10 border border-[#08B4CB]/25 px-3 py-2 text-xs font-medium text-[#F4F7FA]">
+              <div className="rounded-xl bg-[#08B4CB]/[0.09] border border-[#08B4CB]/25 px-3 py-2.5 text-xs font-medium text-[#F4F7FA] leading-snug">
                 {docsGenerated
                   ? sc.insuranceTag
                   : workflowsActive
                     ? "Extracting Sue & Labor clause…"
                     : "Pending strategy selection"}
               </div>
-              <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
                 <motion.div
                   animate={{ width: docsGenerated ? "100%" : workflowsActive ? "52%" : "0%" }}
                   transition={{ duration: 0.45 }}
                   className="h-full rounded-full bg-[#08B4CB]"
                 />
               </div>
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-visible:translate-y-0 transition-transform duration-200 bg-[#102640]/95 border-t border-[#08B4CB]/30 px-4 py-1.5 text-[11px] text-[#F4F7FA]">
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-visible:translate-y-0 transition-transform duration-200 bg-[#102640]/96 backdrop-blur-sm border-t border-[#08B4CB]/30 px-4 py-2 text-[11px] text-[#F4F7FA]">
                 <span className="text-[#08B4CB] font-semibold">Now:</span>{" "}
                 {docsGenerated
                   ? "Draft notice ready · click to inspect"
@@ -622,18 +759,28 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
               onClick={() =>
                 setInspectedWorkflow((w) => (w === "negotiation" ? null : "negotiation"))
               }
-              className={`group text-left relative rounded-2xl bg-[#081525]/88 border p-4 space-y-3 overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#08B4CB] ${
+              className={`group text-start relative rounded-2xl bg-[#081525]/92 border p-4 sm:p-5 flex flex-col justify-between gap-3.5 overflow-hidden transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#119C76]/70 hover:bg-[#0B1B30]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] ${
                 inspectedWorkflow === "negotiation"
-                  ? "border-[#119C76]"
-                  : "border-white/10 hover:border-[#119C76]/50"
+                  ? "border-[#119C76] shadow-[0_0_24px_rgba(17,156,118,0.16)]"
+                  : "border-white/10 hover:border-[#119C76]/55"
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-xs font-bold text-[#F4F7FA]">
-                  <MessageSquare className="h-4 w-4 text-[#119C76]" />
-                  02 · {pathway === "red" ? "Bio-Disposition" : pathway === "pharma" ? "GDP Routing" : "Buyer Negotiation"}
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-xs font-bold text-[#F4F7FA] min-w-0 truncate">
+                  <MessageSquare className="h-4 w-4 text-[#119C76] shrink-0" />
+                  <span className="truncate">
+                    02 · {pathway === "red" ? "Bio-Disposition" : pathway === "pharma" ? "GDP Routing" : "Buyer Negotiation"}
+                  </span>
                 </span>
-                <span className="font-mono text-[11px] font-semibold text-[#119C76]">
+                <span
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide ${
+                    approved || offersCompared
+                      ? "bg-[#119C76]/14 border-[#119C76]/35 text-[#119C76]"
+                      : workflowsActive
+                        ? "bg-[#E5A32B]/14 border-[#E5A32B]/35 text-[#E5A32B]"
+                        : "bg-white/[0.04] border-white/10 text-[#B0C5DF]/65"
+                  }`}
+                >
                   {approved
                     ? "CONFIRMED · SIM"
                     : offersCompared
@@ -645,7 +792,7 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
               </div>
               <div className="space-y-2.5">
                 {sc.bids.map((b, idx) => (
-                  <div key={b.buyer} className="space-y-1">
+                  <div key={b.buyer} className="space-y-1.5">
                     <div dir="ltr" className="flex items-center justify-between gap-2 text-xs">
                       <span
                         dir={b.ar ? "rtl" : "ltr"}
@@ -655,11 +802,11 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
                       >
                         {offersCompared ? b.buyer : workflowsActive ? `Contacting channel ${idx + 1}…` : "—"}
                       </span>
-                      <span dir="ltr" className="font-mono font-bold text-[#F4F7FA] shrink-0">
+                      <span dir="ltr" className="font-mono font-bold text-[#F4F7FA] shrink-0 tabular-nums">
                         {offersCompared ? b.amount : "—"}
                       </span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div className="h-1.5 w-full rounded-full bg-white/[0.07] overflow-hidden">
                       <motion.div
                         animate={{
                           width: offersCompared ? `${b.pct}%` : workflowsActive ? "24%" : "0%",
@@ -672,7 +819,7 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
                   </div>
                 ))}
               </div>
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-visible:translate-y-0 transition-transform duration-200 bg-[#102640]/95 border-t border-[#119C76]/30 px-4 py-1.5 text-[11px] text-[#F4F7FA]">
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-visible:translate-y-0 transition-transform duration-200 bg-[#102640]/96 backdrop-blur-sm border-t border-[#119C76]/30 px-4 py-2 text-[11px] text-[#F4F7FA]">
                 <span className="text-[#119C76] font-semibold">Now:</span>{" "}
                 {planRecommended
                   ? `Selected: ${sc.recovery} · click to inspect`
@@ -688,18 +835,26 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
               onClick={() =>
                 setInspectedWorkflow((w) => (w === "customs" ? null : "customs"))
               }
-              className={`group text-left relative rounded-2xl bg-[#081525]/88 border p-4 space-y-3 overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#08B4CB] ${
+              className={`group text-start relative rounded-2xl bg-[#081525]/92 border p-4 sm:p-5 flex flex-col justify-between gap-3.5 overflow-hidden transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/70 hover:bg-[#0B1B30]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] ${
                 inspectedWorkflow === "customs"
-                  ? "border-[#2563EB]"
-                  : "border-white/10 hover:border-[#2563EB]/50"
+                  ? "border-[#2563EB] shadow-[0_0_24px_rgba(37,99,235,0.18)]"
+                  : "border-white/10 hover:border-[#2563EB]/55"
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-xs font-bold text-[#F4F7FA]">
-                  <FileCheck2 className="h-4 w-4 text-[#2563EB]" />
-                  03 · Customs · Mirsal-2
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-xs font-bold text-[#F4F7FA] min-w-0 truncate">
+                  <FileCheck2 className="h-4 w-4 text-[#2563EB] shrink-0" />
+                  <span className="truncate">03 · Customs · Mirsal-2</span>
                 </span>
-                <span className="font-mono text-[11px] font-semibold text-[#119C76]">
+                <span
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide ${
+                    planRecommended
+                      ? "bg-[#119C76]/14 border-[#119C76]/35 text-[#119C76]"
+                      : workflowsActive
+                        ? "bg-[#2563EB]/16 border-[#2563EB]/40 text-[#DFE9F1]"
+                        : "bg-white/[0.04] border-white/10 text-[#B0C5DF]/65"
+                  }`}
+                >
                   {planRecommended ? "DRAFT READY" : workflowsActive ? "PREPARING…" : "STANDBY"}
                 </span>
               </div>
@@ -710,11 +865,15 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
                   return (
                     <div
                       key={tk}
-                      className="flex items-center justify-between rounded-lg bg-white/5 px-2.5 py-1.5 text-[#F4F7FA]"
+                      className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 transition-colors ${
+                        checked
+                          ? "bg-white/[0.05] border-white/10 text-[#F4F7FA]"
+                          : "bg-white/[0.02] border-white/[0.05] text-[#B0C5DF]/45"
+                      }`}
                     >
-                      <span>{checked ? tk : "Pending…"}</span>
+                      <span dir="ltr" className="tabular-nums">{checked ? tk : "Pending…"}</span>
                       <Check
-                        className={`h-3.5 w-3.5 transition-opacity ${
+                        className={`h-3.5 w-3.5 shrink-0 transition-opacity ${
                           checked ? "text-[#119C76] opacity-100" : "text-[#B0C5DF] opacity-20"
                         }`}
                       />
@@ -722,8 +881,8 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
                   );
                 })}
               </div>
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-visible:translate-y-0 transition-transform duration-200 bg-[#102640]/95 border-t border-[#2563EB]/30 px-4 py-1.5 text-[11px] text-[#F4F7FA]">
-                <span className="text-[#60A5FA] font-semibold">Now:</span>{" "}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-visible:translate-y-0 transition-transform duration-200 bg-[#102640]/96 backdrop-blur-sm border-t border-[#2563EB]/30 px-4 py-2 text-[11px] text-[#F4F7FA]">
+                <span className="text-[#08B4CB] font-semibold">Now:</span>{" "}
                 {planRecommended
                   ? "Amendment ready · click to inspect"
                   : workflowsActive
@@ -743,28 +902,39 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
                 transition={{ duration: 0.22 }}
                 className="overflow-hidden"
               >
-                <div className="rounded-2xl bg-[#081525]/92 border border-[#08B4CB]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1 text-xs">
-                    <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#08B4CB]">
-                      {inspectedWorkflow === "insurance"
-                        ? "01 · Insurance Clause & Mitigation Notice (Simulated)"
-                        : inspectedWorkflow === "negotiation"
-                          ? "02 · Live Buyer Offers & Safety Conditions (Simulated)"
-                          : "03 · Mirsal-2 Customs Amendment Preview (Simulated)"}
+                <div className="rounded-2xl bg-[#081525]/95 border border-[#08B4CB]/30 border-s-2 border-s-[#08B4CB] shadow-[0_12px_32px_rgba(8,21,37,0.45)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1.5 text-xs text-start min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#08B4CB]">
+                        {inspectedWorkflow === "insurance"
+                          ? "01 · Insurance Clause & Mitigation Notice"
+                          : inspectedWorkflow === "negotiation"
+                            ? "02 · Live Buyer Offers & Safety Conditions"
+                            : "03 · Mirsal-2 Customs Amendment Preview"}
+                      </span>
+                      <span className="rounded-full bg-white/[0.06] border border-white/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#B0C5DF]">
+                        SIMULATED
+                      </span>
                     </div>
                     {inspectedWorkflow === "insurance" && (
-                      <p className="text-[#DFE9F1] leading-relaxed">
+                      <p className="text-[#DFE9F1] leading-relaxed max-w-3xl">
                         {docsGenerated
                           ? sc.insuranceExcerpt
                           : "Agent is still scanning policy schedule — document will appear at Stage 06."}
                       </p>
                     )}
                     {inspectedWorkflow === "negotiation" && (
-                      <div className="space-y-1 text-[#DFE9F1]">
+                      <div className="space-y-1.5 text-[#DFE9F1]">
                         {offersCompared ? (
                           sc.bids.map((b) => (
-                            <div key={b.buyer}>
-                              <span className="font-semibold text-white">{b.buyer}</span> ({b.amount}):{" "}
+                            <div key={b.buyer} className="leading-relaxed">
+                              <span dir={b.ar ? "rtl" : "ltr"} className="font-semibold text-[#F4F7FA]">
+                                {b.buyer}
+                              </span>{" "}
+                              <span dir="ltr" className="font-mono text-[#08B4CB] font-semibold tabular-nums">
+                                ({b.amount})
+                              </span>
+                              :{" "}
                               <span className="text-[#B0C5DF]">{b.note}</span>
                             </div>
                           ))
@@ -774,7 +944,7 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
                       </div>
                     )}
                     {inspectedWorkflow === "customs" && (
-                      <p className="text-[#DFE9F1] leading-relaxed">
+                      <p className="text-[#DFE9F1] leading-relaxed max-w-3xl">
                         {planRecommended
                           ? sc.customsDetail
                           : "Preparing Mirsal-2 fields — draft ready at Stage 07."}
@@ -785,16 +955,16 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
                   <div className="flex items-center gap-2 shrink-0">
                     <Link
                       href="/demo"
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#08B4CB]/18 hover:bg-[#08B4CB]/28 border border-[#08B4CB]/45 px-3 py-2 text-xs font-bold text-[#F4F7FA] transition"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#08B4CB]/16 hover:bg-[#08B4CB]/26 border border-[#08B4CB]/45 px-3.5 py-2 text-xs font-bold text-[#F4F7FA] transition"
                     >
                       <span>Open Full Console</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
+                      <ArrowUpRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
                     </Link>
                     <button
                       type="button"
                       onClick={() => setInspectedWorkflow(null)}
                       aria-label="Close workflow details"
-                      className="rounded-lg border border-white/15 p-1.5 text-[#B0C5DF] hover:text-white cursor-pointer"
+                      className="rounded-xl border border-white/15 bg-white/[0.03] hover:bg-white/[0.08] p-2 text-[#B0C5DF] hover:text-[#F4F7FA] transition cursor-pointer"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -806,10 +976,10 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
 
           {/* ROW 3: GATED DUAL-KEY HUMAN APPROVAL & STAGE 09 DISPATCH */}
           <div
-            className={`rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 transition-colors duration-500 ${
+            className={`rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 transition-all duration-500 ${
               approved
-                ? "bg-[#119C76]/15 border-[#119C76]/55"
-                : "bg-[#081525]/78 border-white/10"
+                ? "bg-[#119C76]/14 border-[#119C76]/55 shadow-[0_0_28px_rgba(17,156,118,0.14)]"
+                : "bg-[#081525]/88 border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
             }`}
           >
             <div className="flex flex-wrap items-center gap-2.5">
@@ -819,11 +989,11 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
                 onClick={() => setSafetyOk((v) => !v)}
                 className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
                   safetyOk
-                    ? "border-[#119C76] bg-[#119C76]/20 text-[#5CC9A4]"
+                    ? "border-[#119C76]/75 bg-[#119C76]/18 text-[#119C76]"
                     : "border-white/15 bg-[#102640]/85 text-[#F4F7FA] hover:border-white/35"
                 }`}
               >
-                <ShieldCheck className="h-3.5 w-3.5" />
+                {safetyOk ? <CheckCircle2 className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
                 <span>{safetyOk ? sc.safetyClearedLabel : sc.safetyActionLabel}</span>
               </button>
 
@@ -837,7 +1007,7 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
                     : "border-[#08B4CB]/45 bg-[#08B4CB]/15 hover:bg-[#08B4CB]/25 text-[#F4F7FA]"
                 }`}
               >
-                <Lock className="h-3.5 w-3.5" />
+                {ownerOk ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
                 <span>{ownerOk ? "Owner Signed" : "1. Cargo Owner"}</span>
               </button>
 
@@ -851,21 +1021,25 @@ export function AgentMissionControlSection({ lang, telemetry }: Props) {
                     : "border-[#2563EB]/45 bg-[#2563EB]/20 hover:bg-[#2563EB]/30 text-[#F4F7FA]"
                 }`}
               >
-                <Lock className="h-3.5 w-3.5" />
+                {insurerOk ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
                 <span>{insurerOk ? "Insurer Signed" : "2. Insurer"}</span>
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
-              <span className="flex items-center gap-1.5 text-[#119C76] font-bold">
+            <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 font-mono text-xs pt-2 lg:pt-0 border-t border-white/[0.06] lg:border-t-0">
+              <span
+                dir="ltr"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#119C76]/10 border border-[#119C76]/25 px-3 py-1 text-[#119C76] font-bold tabular-nums"
+              >
                 <Leaf className="h-3.5 w-3.5" />
                 {sc.co2}
               </span>
               <span
-                className={`rounded-full px-3.5 py-1 text-[11px] font-bold border ${
+                dir="ltr"
+                className={`rounded-full px-3.5 py-1.5 text-[11px] font-bold border tabular-nums tracking-wide ${
                   approved
                     ? "bg-[#119C76] text-[#081525] border-[#119C76]"
-                    : "bg-white/5 text-[#B0C5DF] border-white/15"
+                    : "bg-white/[0.04] text-[#DFE9F1] border-white/15"
                 }`}
               >
                 {approved

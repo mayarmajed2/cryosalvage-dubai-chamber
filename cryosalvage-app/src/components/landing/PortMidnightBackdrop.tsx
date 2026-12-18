@@ -12,6 +12,10 @@ export function PortMidnightBackdrop() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     let animId = 0;
     let width = 0;
     let height = 0;
@@ -33,207 +37,215 @@ export function PortMidnightBackdrop() {
     };
     window.addEventListener("mousemove", onMove, { passive: true });
 
-    // Floating Arctic ice micro-particles
-    const particles = Array.from({ length: 58 }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      r: 0.7 + Math.random() * 1.6,
-      vx: (Math.random() - 0.5) * 0.00018,
-      vy: -0.00008 - Math.random() * 0.00018,
-      a: 0.12 + Math.random() * 0.35,
+    // Bright floating Arctic ice micro-particles (two parallax depth layers)
+    const particles = Array.from({ length: 78 }, (_, i) => {
+      const far = i % 3 !== 0;
+      return {
+        x: Math.random(),
+        y: Math.random(),
+        r: far ? 0.9 + Math.random() * 1.1 : 1.4 + Math.random() * 1.9,
+        vx: (Math.random() - 0.5) * (far ? 0.00018 : 0.00038),
+        vy: -(far ? 0.00012 : 0.00028) - Math.random() * 0.00018,
+        a: far ? 0.22 + Math.random() * 0.24 : 0.42 + Math.random() * 0.36,
+        cyan: i % 3 === 0,
+        depth: far ? 14 : 30,
+      };
+    });
+
+    // Drifting cold vapor clouds across the real port water
+    const mistClouds = Array.from({ length: 5 }, (_, i) => ({
+      x: i / 5 + 0.05,
+      yOff: (i % 3) * 32 - 18,
+      w: 320 + (i % 3) * 140,
+      h: 90 + (i % 2) * 40,
+      speed: 0.00009 + (i % 3) * 0.000035,
+      alpha: 0.08 + (i % 2) * 0.04,
     }));
 
-    // Distant cargo vessels gliding slowly across the horizon
-    const ships = [
-      { x: 0.18, speed: 0.000035, scale: 0.75 },
-      { x: 0.68, speed: -0.000028, scale: 1.0 },
-      { x: 0.92, speed: -0.000018, scale: 0.55 },
-    ];
+    const qPoint = (
+      tVal: number,
+      x0: number,
+      y0: number,
+      cx: number,
+      cy: number,
+      x1: number,
+      y1: number
+    ) => {
+      const inv = 1 - tVal;
+      return {
+        x: inv * inv * x0 + 2 * inv * tVal * cx + tVal * tVal * x1,
+        y: inv * inv * y0 + 2 * inv * tVal * cy + tVal * tVal * y1,
+      };
+    };
 
-    // Port gantry cranes along right horizon
-    const cranes = [0.58, 0.64, 0.71, 0.77, 0.85, 0.91];
+    const drawFrame = (time: number) => {
+      ctx.clearRect(0, 0, width, height);
 
-    const render = (t: number) => {
-      const time = t * 0.001;
-      mouseRef.current.x += (mouseRef.current.tx - mouseRef.current.x) * 0.04;
-      mouseRef.current.y += (mouseRef.current.ty - mouseRef.current.y) * 0.04;
+      mouseRef.current.x += (mouseRef.current.tx - mouseRef.current.x) * 0.05;
+      mouseRef.current.y += (mouseRef.current.ty - mouseRef.current.y) * 0.05;
       const px = mouseRef.current.x;
       const py = mouseRef.current.y;
 
-      const horizonY = height * 0.64 + py * 10;
+      const horizonY = height * 0.64 + py * 8;
+      const hubX = width * 0.72 - px * 16;
+      const hubY = height * 0.48 - py * 10;
 
-      // 1. Blue-hour midnight sky gradient
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-      skyGrad.addColorStop(0, "#061530");
-      skyGrad.addColorStop(0.55, "#0B2044");
-      skyGrad.addColorStop(1, "#123266");
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, width, horizonY);
-
-      // Subtle atmospheric cyan-blue volumetric glow on right side (behind 3D container)
-      const rightGlow = ctx.createRadialGradient(
-        width * 0.74 - px * 18,
-        height * 0.48 - py * 12,
-        20,
-        width * 0.74 - px * 18,
-        height * 0.48 - py * 12,
-        width * 0.42
-      );
-      rightGlow.addColorStop(0, "rgba(6, 182, 212, 0.12)");
-      rightGlow.addColorStop(0.45, "rgba(37, 99, 235, 0.06)");
-      rightGlow.addColorStop(1, "rgba(3, 11, 20, 0)");
+      // 1. Subtle volumetric cold spotlight behind the 3D container (no black wash!)
+      const rightGlow = ctx.createRadialGradient(hubX, hubY, 20, hubX, hubY, width * 0.36);
+      rightGlow.addColorStop(0, "rgba(8, 180, 203, 0.22)");
+      rightGlow.addColorStop(0.45, "rgba(37, 99, 235, 0.09)");
+      rightGlow.addColorStop(1, "rgba(8, 21, 37, 0)");
       ctx.fillStyle = rightGlow;
       ctx.fillRect(0, 0, width, height);
 
-      // 2. Distant Jebel Ali port gantry cranes & stacked container silhouettes
-      ctx.save();
-      ctx.translate(-px * 12, 0);
-      cranes.forEach((cxRatio, idx) => {
-        const cx = width * cxRatio;
-        const h = 42 + (idx % 3) * 14;
-        ctx.strokeStyle = "rgba(145, 169, 191, 0.15)";
-        ctx.lineWidth = 1.2;
+      // 2. Expanding maritime radar/sonar sweep rings beneath the container zone
+      for (let k = 0; k < 2; k++) {
+        const sonarR = 70 + ((time * 52 + k * 145) % 290);
+        const sonarAlpha = Math.max(0, (1 - (sonarR - 70) / 290) * 0.32);
+        ctx.save();
+        ctx.strokeStyle = `rgba(8, 180, 203, ${sonarAlpha})`;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        // Legs
-        ctx.moveTo(cx - 7, horizonY);
-        ctx.lineTo(cx - 4, horizonY - h);
-        ctx.moveTo(cx + 7, horizonY);
-        ctx.lineTo(cx + 4, horizonY - h);
-        // Horizontal boom
-        ctx.moveTo(cx - 24, horizonY - h * 0.72);
-        ctx.lineTo(cx + 26, horizonY - h * 0.84);
-        // Support cable
-        ctx.moveTo(cx, horizonY - h);
-        ctx.lineTo(cx + 24, horizonY - h * 0.83);
+        ctx.ellipse(hubX, horizonY + 18, sonarR * 1.35, sonarR * 0.28, 0, 0, Math.PI * 2);
         ctx.stroke();
-
-        // Warm industrial beacon light at crane peak
-        const pulse = 0.55 + 0.45 * Math.sin(time * 1.8 + idx * 1.3);
-        ctx.fillStyle = `rgba(245, 158, 11, ${0.42 * pulse})`;
-        ctx.beginPath();
-        ctx.arc(cx, horizonY - h, 1.8, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Stacked terminal container blocks
-      ctx.fillStyle = "rgba(9, 27, 46, 0.82)";
-      ctx.fillRect(width * 0.52, horizonY - 12, width * 0.44, 12);
-      ctx.restore();
-
-      // 3. Dark Ocean Surface + shimmering reflections
-      const seaGrad = ctx.createLinearGradient(0, horizonY, 0, height);
-      seaGrad.addColorStop(0, "#0E2754");
-      seaGrad.addColorStop(0.35, "#081D3F");
-      seaGrad.addColorStop(1, "#081D3F");
-      ctx.fillStyle = seaGrad;
-      ctx.fillRect(0, horizonY, width, height - horizonY);
-
-      // Subtle horizon line
-      ctx.strokeStyle = "rgba(6, 182, 212, 0.14)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, horizonY);
-      ctx.lineTo(width, horizonY);
-      ctx.stroke();
-
-      // Slowly moving cargo ships + water light reflections
-      ships.forEach((ship, sIdx) => {
-        ship.x += ship.speed;
-        if (ship.x > 1.15) ship.x = -0.15;
-        if (ship.x < -0.15) ship.x = 1.15;
-
-        const sx = ship.x * width - px * (16 * ship.scale);
-        const sy = horizonY + (sIdx === 1 ? 14 : 4);
-        const sw = 68 * ship.scale;
-        const sh = 11 * ship.scale;
-
-        // Hull
-        ctx.fillStyle = "rgba(6, 17, 30, 0.92)";
-        ctx.beginPath();
-        ctx.moveTo(sx - sw / 2, sy);
-        ctx.lineTo(sx + sw / 2, sy);
-        ctx.lineTo(sx + sw / 2 - 6, sy + sh * 0.45);
-        ctx.lineTo(sx - sw / 2 + 5, sy + sh * 0.45);
-        ctx.closePath();
-        ctx.fill();
-
-        // Container stack on ship
-        ctx.fillStyle = "rgba(16, 38, 59, 0.85)";
-        ctx.fillRect(sx - sw * 0.34, sy - sh * 0.65, sw * 0.56, sh * 0.65);
-
-        // Navigation light + shimmer reflection in water
-        ctx.fillStyle = "rgba(6, 182, 212, 0.55)";
-        ctx.fillRect(sx + sw * 0.24, sy - sh * 0.85, 2.2, 2.2);
-
-        for (let r = 1; r <= 6; r++) {
-          const ry = sy + r * 6 + Math.sin(time * 2 + r + sIdx) * 1.2;
-          const rw = (14 - r * 1.4) * ship.scale;
-          ctx.fillStyle = `rgba(6, 182, 212, ${0.09 / r})`;
-          ctx.fillRect(sx - rw / 2 + Math.sin(time + r) * 3, ry, rw, 1.3);
-        }
-      });
-
-      // Ocean wave ripples
-      for (let i = 0; i < 18; i++) {
-        const y = horizonY + 18 + Math.pow(i / 18, 1.6) * (height - horizonY - 24);
-        const xOff = Math.sin(time * 0.6 + i * 0.8) * 28;
-        ctx.strokeStyle = `rgba(6, 182, 212, ${0.035 + (i / 18) * 0.02})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(width * 0.45 + xOff, y);
-        ctx.lineTo(width * 0.92 + xOff, y);
-        ctx.stroke();
+        ctx.restore();
       }
 
-      // 4. Animated maritime tracking arcs across the bay
-      ctx.save();
-      ctx.strokeStyle = "rgba(6, 182, 212, 0.11)";
-      ctx.setLineDash([4, 7]);
-      ctx.lineDashOffset = -time * 16;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(width * 0.12, horizonY + 90);
-      ctx.quadraticCurveTo(width * 0.48, horizonY - 40, width * 0.82, horizonY + 35);
-      ctx.stroke();
-      ctx.restore();
-
-      // 5. Cold atmospheric mist drifting softly across horizon
-      const mistGrad = ctx.createLinearGradient(0, horizonY - 60, 0, horizonY + 90);
-      mistGrad.addColorStop(0, "rgba(6, 182, 212, 0)");
-      mistGrad.addColorStop(0.5, "rgba(145, 169, 191, 0.055)");
-      mistGrad.addColorStop(1, "rgba(3, 11, 20, 0)");
-      ctx.fillStyle = mistGrad;
-      ctx.fillRect(0, horizonY - 60, width, 150);
-
-      // 6. Floating Arctic ice particles
-      particles.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.y < -0.02) {
-          p.y = 1.02;
-          p.x = Math.random();
+      // 3. Drifting cold vapor mist ribbons across the real port ocean
+      mistClouds.forEach((m) => {
+        if (!prefersReducedMotion) {
+          m.x += m.speed;
+          if (m.x > 1.25) m.x = -0.25;
         }
-        if (p.x < 0) p.x = 1;
-        if (p.x > 1) p.x = 0;
-
-        ctx.fillStyle = `rgba(242, 250, 255, ${p.a})`;
+        const mx = m.x * width - px * 22;
+        const my = horizonY + m.yOff;
+        const mg = ctx.createRadialGradient(mx, my, 12, mx, my, m.w * 0.5);
+        mg.addColorStop(0, `rgba(223, 233, 241, ${m.alpha})`);
+        mg.addColorStop(0.55, `rgba(8, 180, 203, ${m.alpha * 0.45})`);
+        mg.addColorStop(1, "rgba(8, 21, 37, 0)");
+        ctx.fillStyle = mg;
         ctx.beginPath();
-        ctx.arc(p.x * width - px * 22, p.y * height - py * 14, p.r, 0, Math.PI * 2);
+        ctx.ellipse(mx, my, m.w * 0.55, m.h * 0.5, 0, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // 7. Calm dark vignette on left side so hero typography has crisp contrast
-      const leftCalm = ctx.createLinearGradient(0, 0, width * 0.56, 0);
-      leftCalm.addColorStop(0, "rgba(3, 11, 20, 0.88)");
-      leftCalm.addColorStop(0.65, "rgba(3, 11, 20, 0.58)");
-      leftCalm.addColorStop(1, "rgba(3, 11, 20, 0)");
-      ctx.fillStyle = leftCalm;
-      ctx.fillRect(0, 0, width * 0.56, height);
+      // 4. Crisp, unmistakable animated maritime cold-chain corridor arcs + glowing packets
+      const routes = [
+        {
+          x0: width * 0.08,
+          y0: horizonY + 120,
+          cx: width * 0.44,
+          cy: horizonY - 120,
+          x1: width * 0.72,
+          y1: horizonY + 16,
+          speed: 0.22,
+          color: "8, 180, 203",
+          label: "JEBEL ALI HUB · 25.00°N 55.06°E",
+        },
+        {
+          x0: width * 0.24,
+          y0: horizonY + 155,
+          cx: width * 0.58,
+          cy: horizonY - 150,
+          x1: width * 0.88,
+          y1: horizonY + 4,
+          speed: 0.16,
+          color: "37, 99, 235",
+          label: "",
+        },
+        {
+          x0: width * 0.98,
+          y0: horizonY + 95,
+          cx: width * 0.80,
+          cy: horizonY - 68,
+          x1: width * 0.63,
+          y1: horizonY + 26,
+          speed: 0.26,
+          color: "17, 156, 118",
+          label: "",
+        },
+      ];
 
-      animId = requestAnimationFrame(render);
+      routes.forEach((rt, rIdx) => {
+        // Dashed glowing route track
+        ctx.save();
+        ctx.strokeStyle = `rgba(${rt.color}, 0.55)`;
+        ctx.setLineDash([6, 8]);
+        ctx.lineDashOffset = -time * 32;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(rt.x0, rt.y0);
+        ctx.quadraticCurveTo(rt.cx, rt.cy, rt.x1, rt.y1);
+        ctx.stroke();
+        ctx.restore();
+
+        // Moving luminous telemetry pulse
+        const prog = (time * rt.speed + rIdx * 0.31) % 1;
+        const pt = qPoint(prog, rt.x0, rt.y0, rt.cx, rt.cy, rt.x1, rt.y1);
+        ctx.save();
+        ctx.fillStyle = `rgba(${rt.color}, 0.32)`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#F4F7FA";
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Destination hub beacon
+        const pulse = 0.5 + 0.5 * Math.sin(time * 2.8 + rIdx);
+        ctx.save();
+        ctx.fillStyle = `rgba(${rt.color}, 0.95)`;
+        ctx.beginPath();
+        ctx.arc(rt.x1, rt.y1, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(${rt.color}, ${0.75 * pulse})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(rt.x1, rt.y1, 7 + pulse * 9, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (rt.label && width >= 900) {
+          ctx.font = '600 10px "IBM Plex Mono", monospace';
+          ctx.fillStyle = "rgba(244, 247, 250, 0.85)";
+          ctx.fillText(rt.label, rt.x1 + 14, rt.y1 + 4);
+        }
+        ctx.restore();
+      });
+
+      // 5. Floating Arctic ice micro-particles (two parallax layers)
+      particles.forEach((p) => {
+        if (!prefersReducedMotion) {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.y < -0.02) {
+            p.y = 1.02;
+            p.x = Math.random();
+          }
+          if (p.x < -0.02) p.x = 1.02;
+          if (p.x > 1.02) p.x = -0.02;
+        }
+        ctx.fillStyle = p.cyan
+          ? `rgba(8, 180, 203, ${p.a})`
+          : `rgba(244, 247, 250, ${p.a})`;
+        ctx.beginPath();
+        ctx.arc(
+          p.x * width - px * p.depth,
+          p.y * height - py * (p.depth * 0.6),
+          p.r,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      });
+
+      if (!prefersReducedMotion) {
+        animId = requestAnimationFrame((now) => drawFrame(now * 0.001));
+      }
     };
 
-    animId = requestAnimationFrame(render);
+    drawFrame(0);
     return () => {
       cancelAnimationFrame(animId);
       window.removeEventListener("resize", resize);

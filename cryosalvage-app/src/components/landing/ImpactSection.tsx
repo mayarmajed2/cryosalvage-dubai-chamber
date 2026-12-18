@@ -46,7 +46,7 @@ function AnimatedCounter({
   }, [inView, value]);
 
   return (
-    <span ref={ref}>
+    <span ref={ref} className="tabular-nums">
       {prefix}
       {display.toLocaleString()}
       {suffix}
@@ -62,7 +62,7 @@ export function ImpactSection({ lang }: Props) {
   return (
     <section
       id="impact"
-      className="scroll-mt-20 relative min-h-[640px] py-24 sm:py-32 overflow-hidden bg-[#081525] text-[#F4F7FA]"
+      className="scroll-mt-20 relative min-h-[640px] py-24 sm:py-32 lg:py-36 overflow-hidden bg-[#081525] text-[#F4F7FA]"
     >
       {/* Photorealistic Golden-Hour Aerial Container Terminal */}
       <motion.div
@@ -74,40 +74,59 @@ export function ImpactSection({ lang }: Props) {
         style={{ backgroundImage: "url('/jebel-ali-aerial.jpg')" }}
       />
 
-      {/* Localized Contrast Scrim Preserving Natural Sea & Port Colors */}
+      {/* Localized Contrast Scrims Preserving Natural Sea & Golden-Hour Port Tones */}
       <div
         aria-hidden="true"
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(105deg, rgba(8, 21, 37, 0.88) 0%, rgba(8, 21, 37, 0.62) 52%, rgba(8, 21, 37, 0.36) 100%)",
+            "linear-gradient(105deg, rgba(8, 21, 37, 0.86) 0%, rgba(8, 21, 37, 0.50) 48%, rgba(8, 21, 37, 0.24) 100%)",
         }}
       />
-      {/* Top & bottom seamless transitions into deep navy sections */}
+      {/* Localized radial cushion behind hero metric ($42.8M) for magazine-grade legibility */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#081525] to-transparent"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 46% 42% at 78% 42%, rgba(8, 21, 37, 0.58) 0%, rgba(8, 21, 37, 0.18) 58%, rgba(8, 21, 37, 0) 100%)",
+        }}
+      />
+      {/* Top & bottom seamless transitions + hairline dividers into deep navy sections */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#081525] via-[#081525]/55 to-transparent"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#081525] to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#F4F7FA]/12 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#081525] via-[#081525]/76 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#08B4CB]/22 to-transparent"
       />
 
-      <div className="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 flex flex-col justify-between gap-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
+      <div className="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 flex flex-col justify-between gap-14 sm:gap-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
           <div className="lg:col-span-6 space-y-5">
-            <p className="inline-flex items-center gap-2.5 font-mono text-xs font-semibold tracking-[0.2em] text-[#08B4CB] uppercase">
-              <span className="h-px w-5 bg-[#08B4CB]" />
+            <p className="inline-flex items-center gap-2.5 font-mono text-[11px] font-semibold tracking-[0.22em] text-[#08B4CB] uppercase">
+              <span className="h-px w-6 bg-[#08B4CB]/90" />
               {t.eyebrow}
             </p>
 
-            <h2 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-[#F4F7FA] leading-[1.04]">
+            <h2 className="font-display text-4xl sm:text-5xl lg:text-[56px] font-bold tracking-[-0.03em] text-[#F4F7FA] leading-[1.03] drop-shadow-[0_4px_20px_rgba(8,21,37,0.45)]">
               {t.headlineTop}
               <br />
               {t.headlineBottom}
             </h2>
 
-            <p className="text-base text-[#F4F7FA]/85 leading-relaxed max-w-md">{t.subtext}</p>
+            <p className="text-[15px] sm:text-base text-[#DFE9F1]/88 leading-[1.65] max-w-[42ch] drop-shadow-[0_2px_10px_rgba(8,21,37,0.5)]">
+              {t.subtext}
+            </p>
           </div>
 
           <motion.div
@@ -115,12 +134,13 @@ export function ImpactSection({ lang }: Props) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.65 }}
-            className="lg:col-span-6 lg:text-right space-y-2"
+            className="lg:col-span-6 lg:text-right space-y-2.5"
           >
-            <div className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#B0C5DF]">
+            <div className="inline-flex lg:justify-end items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#DFE9F1]/88 drop-shadow-[0_2px_10px_rgba(8,21,37,0.65)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#119C76]" />
               {heroMetric.label}
             </div>
-            <div className="font-display text-6xl sm:text-8xl lg:text-[104px] font-bold tracking-[-0.04em] leading-none text-[#F4F7FA] drop-shadow-[0_6px_24px_rgba(8,21,37,0.45)]">
+            <div className="font-display text-[58px] sm:text-8xl lg:text-[108px] font-bold tracking-[-0.045em] leading-[0.95] text-[#F4F7FA] drop-shadow-[0_8px_28px_rgba(8,21,37,0.65)]">
               <AnimatedCounter
                 value={heroMetric.value}
                 prefix={heroMetric.prefix}
@@ -131,8 +151,8 @@ export function ImpactSection({ lang }: Props) {
         </div>
 
         {/* Clean Horizontal Metrics Row + Single Consolidated Illustrative Disclosure */}
-        <div className="pt-9 border-t border-white/25 space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-10">
+        <div className="pt-9 border-t border-[#F4F7FA]/22 space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-7 sm:gap-0 sm:divide-x sm:divide-[#F4F7FA]/16 rtl:sm:divide-x-reverse">
             {secondaryMetrics.map((m, idx) => (
               <motion.div
                 key={m.label}
@@ -140,19 +160,21 @@ export function ImpactSection({ lang }: Props) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: idx * 0.08 }}
-                className="space-y-1.5"
+                className="space-y-1.5 sm:px-8 first:sm:pl-0 last:sm:pr-0 rtl:first:sm:pr-0 rtl:last:sm:pl-0"
               >
-                <div className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#F4F7FA]">
+                <div className="font-display text-3xl sm:text-[38px] font-bold tracking-[-0.025em] leading-none text-[#F4F7FA] drop-shadow-[0_4px_16px_rgba(8,21,37,0.62)]">
                   <AnimatedCounter value={m.value} prefix={m.prefix} suffix={m.suffix} />
                 </div>
-                <div className="text-sm font-medium text-[#F4F7FA]/90">{m.label}</div>
+                <div className="text-[13.5px] font-medium tracking-[0.005em] text-[#DFE9F1]/90 drop-shadow-[0_2px_10px_rgba(8,21,37,0.65)]">
+                  {m.label}
+                </div>
               </motion.div>
             ))}
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-white/10 font-mono text-[11px] tracking-wide uppercase text-[#B0C5DF]/85">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-[#F4F7FA]/12 font-mono text-[10.5px] tracking-[0.08em] uppercase text-[#DFE9F1]/72">
             <span>{t.disclaimer}</span>
-            <span className="shrink-0">25.0045° N · 55.0608° E · JEBEL ALI CORRIDOR</span>
+            <span className="shrink-0 tabular-nums">25.0045° N · 55.0608° E · JEBEL ALI CORRIDOR</span>
           </div>
         </div>
       </div>
