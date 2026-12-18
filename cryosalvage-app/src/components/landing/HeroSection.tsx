@@ -39,7 +39,7 @@ export function HeroSection({ lang, telemetry }: Props) {
       id="overview"
       className="relative min-h-screen flex flex-col justify-center pt-28 pb-16 sm:pt-28 sm:pb-20 overflow-hidden bg-[#081525]"
     >
-      {/* Real photorealistic blue-hour port depth clearly visible beneath the live animated overlay */}
+      {/* Tasteful blue-hour port depth (calm, refined, never competes with the 3D container) */}
       <motion.div
         aria-hidden="true"
         style={{
@@ -47,15 +47,15 @@ export function HeroSection({ lang, telemetry }: Props) {
           scale: bgScale,
           backgroundImage: `url('${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/hero-port.jpg')`,
         }}
-        className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-95"
+        className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35"
       />
-      {/* Clean directional readability scrim ONLY behind the left copy — leaves the right port vivid */}
+      {/* Deep luxury maritime atmospheric gradient */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "linear-gradient(100deg, rgba(8, 21, 37, 0.86) 0%, rgba(8, 21, 37, 0.56) 38%, rgba(8, 21, 37, 0.14) 68%, rgba(8, 21, 37, 0.24) 100%)",
+            "linear-gradient(115deg, rgba(6, 16, 30, 0.94) 0%, rgba(9, 25, 46, 0.80) 48%, rgba(8, 21, 37, 0.72) 100%)",
         }}
       />
 

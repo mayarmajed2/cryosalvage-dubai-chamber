@@ -56,7 +56,7 @@ import { WhatsAppNegotiationPane } from "./WhatsAppNegotiationPane";
 const DubaiPortMap = dynamic(() => import("./DubaiPortMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-[250px] rounded-xl border border-[#D6E1EA] bg-[#DFE9F1] flex items-center justify-center font-mono text-xs text-[#2563EB]">
+    <div className="w-full h-[250px] rounded-xl border border-white/12 bg-white/12 flex items-center justify-center font-mono text-xs text-[#2563EB]">
       Loading Jebel Ali — Al Aweer map...
     </div>
   ),
@@ -90,7 +90,7 @@ function FormattedMessage({ text }: { text: string }) {
     line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, idx) => {
       if (part.startsWith("**") && part.endsWith("**")) {
         return (
-          <strong key={idx} className="font-bold text-[#081525]">
+          <strong key={idx} className="font-bold text-[#F4F7FA]">
             {part.slice(2, -2)}
           </strong>
         );
@@ -108,7 +108,7 @@ function FormattedMessage({ text }: { text: string }) {
   return (
     <div
       dir={isArabic ? "rtl" : "ltr"}
-      className={`space-y-1.5 text-[12.5px] leading-relaxed text-[#1E3A5F] ${
+      className={`space-y-1.5 text-[12.5px] leading-relaxed text-[#DFE9F1] ${
         isArabic ? "text-right" : "text-left"
       }`}
     >
@@ -179,7 +179,7 @@ export function AgentWorkspace() {
   const [showHeatmap, setShowHeatmap] = useState<boolean>(true);
   const [zoomLevel, setZoomLevel] = useState<number>(1.0);
 
-  const [replayStage, setReplayStage] = useState<number>(0);
+  const [replayStage, setReplayStage] = useState<number>(8);
   const [isReplaying, setIsReplaying] = useState<boolean>(false);
   const [replayRun, setReplayRun] = useState<number>(0);
 
@@ -254,7 +254,7 @@ export function AgentWorkspace() {
     return () => timers.forEach(clearTimeout);
   }, [isReplaying, replayRun]);
 
-  async function loadScenario(containerId: string) {
+  async function loadScenario(containerId: string, animate = true) {
     const c = JEBEL_ALI_CONTAINERS.find((x) => x.id === containerId) ?? JEBEL_ALI_CONTAINERS[0];
     setSelectedId(c.id);
     setLiveDelay(c.delayHours);
@@ -262,7 +262,7 @@ export function AgentWorkspace() {
     // Synchronously compute deterministic baseline plan so switching is instant even before API completes
     setPlan(runAutonomousRescueOrchestrator(c));
     setIsBusy(true);
-    startReplaySequence();
+    if (animate) { startReplaySequence(); } else { setReplayStage(8); setIsReplaying(false); }
 
     try {
       const apiBase = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -331,7 +331,7 @@ export function AgentWorkspace() {
   }
 
   useEffect(() => {
-    loadScenario(JEBEL_ALI_CONTAINERS[0].id);
+    loadScenario(JEBEL_ALI_CONTAINERS[0].id, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -612,7 +612,7 @@ export function AgentWorkspace() {
   const critLineY = 36 - (plan.container.spec.criticalBreachTempC / Math.max(1, maxT)) * 30;
 
   return (
-    <div className="relative h-screen flex flex-col bg-gradient-to-br from-[#F4F7FA] via-[#F4F7FA] to-[#DFE9F1] text-[#081525] overflow-hidden">
+    <div className="relative h-screen flex flex-col text-[#F4F7FA] overflow-hidden" style={{ background: "radial-gradient(ellipse 65% 55% at 24% 48%, rgba(8,180,203,0.12) 0%, rgba(6,17,31,0) 68%), radial-gradient(ellipse 55% 48% at 84% 16%, rgba(37,99,235,0.12) 0%, rgba(6,17,31,0) 64%), linear-gradient(180deg, #06101D 0%, #081525 55%, #06101D 100%)" }}>
       {/* RICH OCEAN NAVY TOP NAVIGATION BAR */}
       <header className="relative z-20 h-14 shrink-0 bg-[#081525] text-white border-b border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3 shadow-md">
         <div className="flex items-center gap-3 min-w-0">
@@ -664,7 +664,7 @@ export function AgentWorkspace() {
             onClick={() => setDockTab((t) => (t === "chat" ? null : "chat"))}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
               dockTab === "chat"
-                ? "border-[#08B4CB] bg-[#08B4CB] text-[#081525]"
+                ? "border-[#08B4CB] bg-[#08B4CB] text-[#06111F]"
                 : "border-white/15 bg-white/8 hover:bg-white/15 text-white"
             }`}
           >
@@ -687,61 +687,61 @@ export function AgentWorkspace() {
         <main className="flex-1 min-w-0 flex flex-col justify-between p-4 gap-3 overflow-y-auto lg:overflow-hidden">
           {/* TOP KPI STRIP (Clean White Cards + Vivid Semantic Accents) */}
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 shrink-0">
-            <div className="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between">
+            <div className="demo-card rounded-2xl px-4 py-2.5 flex items-center justify-between">
               <div>
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5A718C]">
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#94B2D1]">
                   Est. Shelf Life (Q10)
                 </div>
                 <div className="font-mono text-2xl font-extrabold text-[#2563EB]">
                   {replayStage >= 2 ? (
                     <AnimatedNumber value={displayedRul} suffix="h" />
                   ) : (
-                    <span className="text-base font-semibold text-[#8A9BAD]">Estimating…</span>
+                    <span className="text-base font-semibold text-[#7A96B4]">Estimating…</span>
                   )}
                 </div>
               </div>
-              <div className="h-9 w-9 rounded-xl bg-[#DFE9F1] flex items-center justify-center">
+              <div className="h-9 w-9 rounded-xl bg-white/12 flex items-center justify-center">
                 <Clock className="h-5 w-5 text-[#2563EB]" />
               </div>
             </div>
 
-            <div className="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between">
+            <div className="demo-card rounded-2xl px-4 py-2.5 flex items-center justify-between">
               <div>
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5A718C]">
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#94B2D1]">
                   {recoveryReady ? "Recommended Recovery" : "Potential Recovery"}
                 </div>
                 <div className="font-mono text-2xl font-extrabold text-[#119C76]">
                   {recoveryReady ? (
                     <AnimatedNumber value={displayedRecovery} prefix="$" />
                   ) : (
-                    <span className="text-base font-semibold text-[#8A9BAD]">
+                    <span className="text-base font-semibold text-[#7A96B4]">
                       {workflowsActive ? "Awaiting offers…" : "Pending"}
                     </span>
                   )}
                 </div>
               </div>
-              <div className="h-9 w-9 rounded-xl bg-[#EAF6F1] flex items-center justify-center">
+              <div className="h-9 w-9 rounded-xl bg-[#119C76]/16 flex items-center justify-center">
                 <Wallet className="h-5 w-5 text-[#119C76]" />
               </div>
             </div>
 
-            <div className="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between">
+            <div className="demo-card rounded-2xl px-4 py-2.5 flex items-center justify-between">
               <div>
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5A718C]">
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#94B2D1]">
                   Cargo Quantity
                 </div>
-                <div className="font-mono text-2xl font-extrabold text-[#081525]">
+                <div className="font-mono text-2xl font-extrabold text-[#F4F7FA]">
                   {plan.container.spec.weightTons} MT
                 </div>
               </div>
-              <div className="h-9 w-9 rounded-xl bg-[#F4F7FA] border border-[#D6E1EA] flex items-center justify-center">
-                <Package className="h-5 w-5 text-[#081525]" />
+              <div className="h-9 w-9 rounded-xl bg-[#081525]/75 border border-white/10 flex items-center justify-center">
+                <Package className="h-5 w-5 text-[#F4F7FA]" />
               </div>
             </div>
 
-            <div className="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between">
+            <div className="demo-card rounded-2xl px-4 py-2.5 flex items-center justify-between">
               <div className="min-w-0">
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5A718C]">
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#94B2D1]">
                   Safety Eligibility
                 </div>
                 <div className="font-mono text-xs font-extrabold truncate mt-1" style={{ color: accentHex }}>
@@ -760,15 +760,15 @@ export function AgentWorkspace() {
           <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch relative">
             {/* LEFT 7 COLS: LUMINOUS ICY-BLUE STUDIO BACKDROP FOR HIGH CONTRAST AGAINST WHITE CONTAINER */}
             <div
-              className="lg:col-span-7 rounded-3xl border border-[#D6E1EA] shadow-[0_10px_30px_rgba(8,21,37,0.07)] flex flex-col justify-between overflow-hidden relative p-3.5"
+              className="lg:col-span-7 rounded-3xl border border-white/12 shadow-[0_10px_30px_rgba(8,21,37,0.07)] flex flex-col justify-between overflow-hidden relative p-3.5"
               style={{
                 background:
-                  "radial-gradient(ellipse 85% 70% at 50% 42%, #F7F9FB 0%, #E9EFF4 55%, #D8E3EB 100%)",
+                  "radial-gradient(ellipse 82% 70% at 50% 44%, #183B60 0%, #0D223B 58%, #071324 100%)",
               }}
             >
               {/* Toolbar */}
               <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex rounded-xl bg-white/95 border border-[#D6E1EA] p-0.5 shadow-2xs">
+                <div className="inline-flex rounded-xl bg-[#081525]/82 border border-white/15 p-0.5 shadow-2xs">
                   {(
                     [
                       { id: "exterior", label: "Exterior", icon: Eye },
@@ -785,7 +785,7 @@ export function AgentWorkspace() {
                         className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold transition cursor-pointer ${
                           active
                             ? "bg-[#2563EB] text-white shadow-2xs"
-                            : "text-[#47607E] hover:text-[#081525]"
+                            : "text-[#B0C5DF] hover:text-[#F4F7FA]"
                         }`}
                       >
                         <Icon className="h-3 w-3" />
@@ -797,7 +797,7 @@ export function AgentWorkspace() {
 
                 <div className="flex items-center gap-1.5">
                   {/* Thermal Sensor Inspection Controls */}
-                  <div className="hidden sm:inline-flex items-center rounded-lg border border-[#D6E1EA] bg-white p-0.5">
+                  <div className="hidden sm:inline-flex items-center rounded-lg border border-white/15 bg-[#0C1E35] p-0.5">
                     {[
                       { id: 0, label: "S1", zone: "Evap Supply", offset: -0.6 },
                       { id: 1, label: "S2", zone: "Core Pallet", offset: 0.0 },
@@ -813,7 +813,7 @@ export function AgentWorkspace() {
                           className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold transition cursor-pointer ${
                             on
                               ? "bg-[#081525] text-white"
-                              : "text-[#47607E] hover:text-[#081525]"
+                              : "text-[#B0C5DF] hover:text-[#F4F7FA]"
                           }`}
                         >
                           {sn.label}
@@ -826,8 +826,8 @@ export function AgentWorkspace() {
                     onClick={() => setShowHeatmap((v) => !v)}
                     className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-[10px] font-bold transition cursor-pointer ${
                       showHeatmap
-                        ? "border-[#E5A32B] bg-[#FFFBEB] text-[#B45309]"
-                        : "border-[#D6E1EA] bg-white text-[#47607E]"
+                        ? "border-[#E5A32B] bg-[#E5A32B]/18 text-[#FCD385]"
+                        : "border-white/15 bg-[#0C1E35] text-[#B0C5DF]"
                     }`}
                   >
                     <Flame className="h-3 w-3" />
@@ -837,7 +837,7 @@ export function AgentWorkspace() {
                     type="button"
                     onClick={() => setZoomLevel((z) => Math.min(1.28, Number((z + 0.1).toFixed(2))))}
                     aria-label="Zoom in"
-                    className="rounded-lg border border-[#D6E1EA] bg-white hover:bg-[#DFE9F1] p-1 text-[#081525] cursor-pointer"
+                    className="rounded-lg border border-white/15 bg-[#0C1E35] hover:bg-white/12 p-1 text-[#F4F7FA] cursor-pointer"
                   >
                     <ZoomIn className="h-3.5 w-3.5" />
                   </button>
@@ -845,7 +845,7 @@ export function AgentWorkspace() {
                     type="button"
                     onClick={() => setZoomLevel((z) => Math.max(0.78, Number((z - 0.1).toFixed(2))))}
                     aria-label="Zoom out"
-                    className="rounded-lg border border-[#D6E1EA] bg-white hover:bg-[#DFE9F1] p-1 text-[#081525] cursor-pointer"
+                    className="rounded-lg border border-white/15 bg-[#0C1E35] hover:bg-white/12 p-1 text-[#F4F7FA] cursor-pointer"
                   >
                     <ZoomOut className="h-3.5 w-3.5" />
                   </button>
@@ -887,13 +887,13 @@ export function AgentWorkspace() {
               </div>
 
               {/* Compact Live Thermal Strip */}
-              <div className="relative z-10 rounded-xl bg-white/95 border border-[#D6E1EA] px-3.5 py-2 flex items-center justify-between gap-4 shadow-2xs">
+              <div className="relative z-10 rounded-xl bg-[#071324]/90 backdrop-blur-md border border-[#08B4CB]/22 px-3.5 py-2 flex items-center justify-between gap-4 shadow-2xs">
                 <div className="shrink-0 space-y-0.5">
-                  <div className="font-mono text-[10px] font-bold text-[#5A718C] flex items-center gap-1">
+                  <div className="font-mono text-[10px] font-bold text-[#94B2D1] flex items-center gap-1">
                     <Thermometer className="h-3 w-3 text-[#E5A32B]" />
                     THERMAL LOG
                   </div>
-                  <div className="font-mono text-xs font-bold text-[#081525]">
+                  <div className="font-mono text-xs font-bold text-[#F4F7FA]">
                     Peak <span style={{ color: accentHex }}>{plan.spoilage.maxRecordedTempC}°C</span> · +{liveDelay}h
                   </div>
                 </div>
@@ -923,7 +923,7 @@ export function AgentWorkspace() {
                   className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[10px] font-bold transition cursor-pointer ${
                     dockTab === "map"
                       ? "bg-[#2563EB] text-white border-[#2563EB]"
-                      : "bg-[#F4F7FA] hover:bg-[#DFE9F1] border-[#CBD8E3] text-[#2563EB]"
+                      : "bg-[#08B4CB]/14 hover:bg-[#08B4CB]/24 border-[#08B4CB]/35 text-[#67E2F1]"
                   }`}
                 >
                   <MapPin className="h-3 w-3" />
@@ -973,7 +973,7 @@ export function AgentWorkspace() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.25 }}
                   aria-live="polite"
-                  className="rounded-lg bg-white border border-[#D6E1EA] px-1.5 py-1 text-[9px] font-semibold text-[#081525] text-center leading-tight shadow-sm w-[76px]"
+                  className="rounded-lg bg-[#081525]/92 border border-[#08B4CB]/45 px-1.5 py-1 text-[9px] font-semibold text-[#F4F7FA] text-center leading-tight shadow-sm w-[76px]"
                 >
                   {agentActionLabel}
                 </motion.div>
@@ -1022,7 +1022,7 @@ export function AgentWorkspace() {
                 type="button"
                 onClick={() => setDockTab((t) => (t === "docs" ? null : "docs"))}
                 aria-label="Open insurance document details"
-                className={`group flex-1 text-left glass-panel rounded-2xl p-3.5 flex flex-col justify-between gap-2 relative overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2563EB] ${
+                className={`group flex-1 text-left demo-card rounded-2xl p-3.5 flex flex-col justify-between gap-2 relative overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2563EB] ${
                   dockTab === "docs" ? "border-[#2563EB] ring-2 ring-[#2563EB]/15" : "hover:border-[#2563EB]/50"
                 }`}
               >
@@ -1030,39 +1030,39 @@ export function AgentWorkspace() {
                   <div className="animate-scan-sweep pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-transparent via-[#08B4CB]/15 to-transparent" />
                 )}
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-xs font-bold text-[#081525]">
+                  <span className="flex items-center gap-2 text-xs font-bold text-[#F4F7FA]">
                     <FileText className="h-3.5 w-3.5 text-[#2563EB]" />
                     01 · Insurance
                   </span>
                   <span
                     className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-bold border ${
                       docsGenerated
-                        ? "bg-[#EEF3FD] border-[#C7D6F5] text-[#2563EB]"
-                        : "bg-white border-[#D6E1EA] text-[#5A718C]"
+                        ? "bg-[#2563EB]/20 border-[#2563EB]/45 text-[#8AB8FF]"
+                        : "bg-[#0C1E35] border-white/12 text-[#94B2D1]"
                     }`}
                   >
                     {docsGenerated ? "DRAFT READY · SIM" : workflowsActive ? "EXTRACTING…" : "STANDBY"}
                   </span>
                 </div>
-                <div className="rounded-lg bg-[#F4F7FA] border border-[#D6E1EA] p-2 space-y-1 font-mono text-[10px]">
+                <div className="rounded-lg bg-[#081525]/75 border border-white/10 p-2 space-y-1 font-mono text-[10px]">
                   {docsGenerated ? (
                     <>
                       <div className="flex items-center justify-between">
-                        <span className="text-[#081525] font-bold">Clause 16 · Sue &amp; Labor</span>
+                        <span className="text-[#F4F7FA] font-bold">Clause 16 · Sue &amp; Labor</span>
                         <span className="text-[#119C76] font-bold">
                           -${plan.financials.insurerSavingsUsd.toLocaleString()}
                         </span>
                       </div>
-                      <div className="text-[9px] text-[#5A718C]">Mitigation notice drafted · review required</div>
+                      <div className="text-[9px] text-[#94B2D1]">Mitigation notice drafted · review required</div>
                     </>
                   ) : (
                     <div className="space-y-1.5 py-0.5">
-                      <div className="h-1.5 w-4/5 rounded bg-[#DFE9F1]" />
-                      <div className="h-1.5 w-3/5 rounded bg-[#DFE9F1]" />
+                      <div className="h-1.5 w-4/5 rounded bg-white/12" />
+                      <div className="h-1.5 w-3/5 rounded bg-white/12" />
                     </div>
                   )}
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-[#DFE9F1] overflow-hidden">
+                <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
                   <motion.div
                     animate={{ width: docsGenerated ? "100%" : workflowsActive ? "55%" : "0%" }}
                     transition={{ duration: 0.45 }}
@@ -1080,22 +1080,22 @@ export function AgentWorkspace() {
                 type="button"
                 onClick={() => setDockTab((t) => (t === "whatsapp" ? null : "whatsapp"))}
                 aria-label="Open buyer negotiation details"
-                className={`group flex-1 text-left glass-panel rounded-2xl p-3.5 flex flex-col justify-between gap-2 relative overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2563EB] ${
+                className={`group flex-1 text-left demo-card rounded-2xl p-3.5 flex flex-col justify-between gap-2 relative overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2563EB] ${
                   dockTab === "whatsapp" ? "border-[#119C76] ring-2 ring-[#119C76]/15" : "hover:border-[#119C76]/50"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-xs font-bold text-[#081525]">
+                  <span className="flex items-center gap-2 text-xs font-bold text-[#F4F7FA]">
                     <MessageSquare className="h-3.5 w-3.5 text-[#119C76]" />
                     02 · {grade === "GRADE_C" ? "Authorized Disposition" : "Buyer Negotiation"}
                   </span>
                   <span
                     className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[9px] font-bold border ${
                       allApproved
-                        ? "bg-[#EAF6F1] border-[#B5E0CF] text-[#0E7F60]"
+                        ? "bg-[#119C76]/20 border-[#119C76]/45 text-[#62D5B0]"
                         : offersReceived
-                          ? "bg-[#FCF5E8] border-[#F0D9A8] text-[#9A6A12]"
-                          : "bg-white border-[#D6E1EA] text-[#5A718C]"
+                          ? "bg-[#E5A32B]/20 border-[#E5A32B]/45 text-[#FCD385]"
+                          : "bg-[#0C1E35] border-white/12 text-[#94B2D1]"
                     }`}
                   >
                     {allApproved ? "CONFIRMED · SIM" : offersReceived ? "CONDITIONAL" : workflowsActive ? "NEGOTIATING…" : "STANDBY"}
@@ -1117,32 +1117,32 @@ export function AgentWorkspace() {
                     const isAr = b.channel.includes("(AR)");
                     const highlight = b.isWinner && recoveryReady;
                     return (
-                      <div key={b.id} className="rounded-lg bg-[#F4F7FA] border border-[#D6E1EA] px-2.5 py-1.5 space-y-1">
+                      <div key={b.id} className="rounded-lg bg-[#081525]/75 border border-white/10 px-2.5 py-1.5 space-y-1">
                         <div dir="ltr" className="flex items-center justify-between font-mono text-[10px] gap-3">
                           {revealed ? (
                             <span
                               dir={isAr ? "rtl" : "ltr"}
                               className={`min-w-0 flex-1 truncate text-left ${
-                                highlight ? "text-[#0E7F60] font-bold" : "text-[#47607E]"
+                                highlight ? "text-[#62D5B0] font-bold" : "text-[#B0C5DF]"
                               }`}
                             >
                               {b.buyerName}
                             </span>
                           ) : (
-                            <span className="min-w-0 flex-1 text-[#8A9BAD] truncate">
+                            <span className="min-w-0 flex-1 text-[#7A96B4] truncate">
                               {workflowsActive ? `Awaiting offer ${idx + 1}…` : "—"}
                             </span>
                           )}
                           <span
                             dir="ltr"
                             className={`shrink-0 pl-1 ${
-                              highlight ? "text-[#081525] font-bold" : "text-[#47607E]"
+                              highlight ? "text-[#F4F7FA] font-bold" : "text-[#B0C5DF]"
                             }`}
                           >
                             {revealed ? `$${b.bidUsd.toLocaleString()}` : "—"}
                           </span>
                         </div>
-                        <div className="h-1.5 w-full rounded-full bg-[#DFE9F1] overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
                           <motion.div
                             animate={{ width: `${pct}%` }}
                             transition={{ duration: 0.5 }}
@@ -1171,10 +1171,10 @@ export function AgentWorkspace() {
                 type="button"
                 onClick={() => setDockTab((t) => (t === "docs" ? null : "docs"))}
                 aria-label="Open customs document details"
-                className="group flex-1 text-left glass-panel hover:border-[#08B4CB]/60 rounded-2xl p-3.5 flex flex-col justify-between gap-2 relative overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2563EB]"
+                className="group flex-1 text-left demo-card hover:border-[#08B4CB]/60 rounded-2xl p-3.5 flex flex-col justify-between gap-2 relative overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2563EB]"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-xs font-bold text-[#081525] whitespace-nowrap">
+                  <span className="flex items-center gap-2 text-xs font-bold text-[#F4F7FA] whitespace-nowrap">
                     <FileCheck2 className="h-3.5 w-3.5 text-[#08B4CB] shrink-0" />
                     03 · Customs · Mirsal-2
                   </span>
@@ -1193,12 +1193,12 @@ export function AgentWorkspace() {
                       key={item.k}
                       className={`rounded-lg border px-2 py-1 flex items-center justify-between gap-1 transition ${
                         item.ready
-                          ? "bg-[#F4F7FA] border-[#D6E1EA] text-[#081525]"
-                          : "bg-white border-[#E3EAF0] text-[#94A3B8]"
+                          ? "bg-[#081525]/72 border-white/12 text-[#F4F7FA]"
+                          : "bg-[#0C1E35] border-white/10 text-[#7A96B4]"
                       }`}
                     >
                       <span className="truncate">
-                        <span className="text-[#5A718C]">{item.k}:</span> {item.ready ? item.v : "…"}
+                        <span className="text-[#94B2D1]">{item.k}:</span> {item.ready ? item.v : "…"}
                       </span>
                       <Check
                         className={`h-3 w-3 shrink-0 ${
@@ -1208,7 +1208,7 @@ export function AgentWorkspace() {
                     </div>
                   ))}
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-[#DFE9F1] overflow-hidden">
+                <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
                   <motion.div
                     animate={{ width: customsDrafted ? "100%" : offersReceived ? "60%" : workflowsActive ? "30%" : "0%" }}
                     transition={{ duration: 0.45 }}
@@ -1267,7 +1267,7 @@ export function AgentWorkspace() {
                 className={`disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                   insurerApproved
                     ? "bg-[#119C76] text-white"
-                    : "bg-[#08B4CB] hover:bg-[#0891B2] text-[#081525] shadow-sm"
+                    : "bg-[#08B4CB] hover:bg-[#0891B2] text-[#06111F] shadow-sm"
                 }`}
               >
                 {insurerApproved ? <Check className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
@@ -1303,7 +1303,7 @@ export function AgentWorkspace() {
               exit={{ width: 0, opacity: 0 }}
               transition={{ duration: 0.25 }}
               style={{ width: dockWidth }}
-              className="hidden lg:flex shrink-0 h-full bg-white border-l border-[#D6E1EA] flex-col relative shadow-[-8px_0_30px_rgba(8,29,63,0.06)]"
+              className="hidden lg:flex shrink-0 h-full bg-[#09182C]/96 backdrop-blur-xl border-l border-[#08B4CB]/22 flex-col relative shadow-[-12px_0_40px_rgba(0,0,0,0.48)]"
             >
               {/* Drag-to-Resize Handle */}
               <div
@@ -1314,14 +1314,14 @@ export function AgentWorkspace() {
                 title="Drag to resize panel"
                 className="absolute left-0 top-0 bottom-0 w-2 -translate-x-1 cursor-col-resize z-20 flex items-center justify-center group"
               >
-                <div className="h-10 w-1 rounded-full bg-[#CBD8E3] group-hover:bg-[#2563EB] transition flex items-center justify-center">
+                <div className="h-10 w-1 rounded-full bg-white/20 group-hover:bg-[#2563EB] transition flex items-center justify-center">
                   <GripVertical className="h-3 w-3 text-[#2563EB] opacity-0 group-hover:opacity-100" />
                 </div>
               </div>
 
               {/* Panel Header */}
-              <div className="px-4 py-3 border-b border-[#D6E1EA] flex items-center justify-between gap-2 bg-[#F4F7FA]">
-                <div className="inline-flex rounded-xl bg-white border border-[#D6E1EA] p-0.5">
+              <div className="px-4 py-3 border-b border-white/12 flex items-center justify-between gap-2 bg-[#081525]/72">
+                <div className="inline-flex rounded-xl bg-[#0C1E35] border border-white/12 p-0.5">
                   {(
                     [
                       { id: "whatsapp", label: "Negotiate" },
@@ -1336,7 +1336,7 @@ export function AgentWorkspace() {
                       className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
                         dockTab === tb.id
                           ? "bg-[#2563EB] text-white"
-                          : "text-[#47607E] hover:text-[#081525]"
+                          : "text-[#B0C5DF] hover:text-[#F4F7FA]"
                       }`}
                     >
                       {tb.label}
@@ -1345,7 +1345,7 @@ export function AgentWorkspace() {
                 </div>
                 <button
                   onClick={() => setDockTab(null)}
-                  className="rounded-lg p-1 text-[#5A718C] hover:text-[#081525] cursor-pointer"
+                  className="rounded-lg p-1 text-[#94B2D1] hover:text-[#F4F7FA] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1354,13 +1354,13 @@ export function AgentWorkspace() {
               {/* Panel Body */}
               <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col">
                 {dockTab === "whatsapp" && !offersReceived && (
-                  <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-5 space-y-3">
-                    <div className="text-xs font-bold text-[#081525]">
+                  <div className="rounded-2xl bg-[#081525]/75 border border-white/10 p-5 space-y-3">
+                    <div className="text-xs font-bold text-[#F4F7FA]">
                       {workflowsActive ? "Agent is contacting buyers (EN/AR)…" : "Negotiation starts after strategy selection"}
                     </div>
                     <div className="space-y-2">
-                      <div className="h-8 w-3/4 rounded-xl bg-[#DFE9F1] animate-pulse" />
-                      <div className="h-8 w-2/3 ml-auto rounded-xl bg-[#DFE9F1] animate-pulse" />
+                      <div className="h-8 w-3/4 rounded-xl bg-white/12 animate-pulse" />
+                      <div className="h-8 w-2/3 ml-auto rounded-xl bg-white/12 animate-pulse" />
                     </div>
                   </div>
                 )}
@@ -1386,12 +1386,12 @@ export function AgentWorkspace() {
                       rescueExecuted={allApproved}
                       buyerName={plan.winningBid.buyerName}
                     />
-                    <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-4 space-y-4">
+                    <div className="rounded-2xl bg-[#081525]/75 border border-white/10 p-4 space-y-4">
                       <ThermalChart spec={plan.container.spec} readings={plan.container.readings} />
-                      <div className="pt-3 border-t border-[#D6E1EA] space-y-3">
+                      <div className="pt-3 border-t border-white/12 space-y-3">
                         <div>
                           <div className="flex justify-between text-xs mb-1.5">
-                            <span className="text-[#47607E] font-medium flex items-center gap-1.5">
+                            <span className="text-[#B0C5DF] font-medium flex items-center gap-1.5">
                               <SlidersHorizontal className="h-3.5 w-3.5 text-[#2563EB]" />
                               Port Delay
                             </span>
@@ -1409,11 +1409,11 @@ export function AgentWorkspace() {
                         </div>
                         <div>
                           <div className="flex justify-between text-xs mb-1.5">
-                            <span className="text-[#47607E] font-medium flex items-center gap-1.5">
+                            <span className="text-[#B0C5DF] font-medium flex items-center gap-1.5">
                               <Flame className="h-3.5 w-3.5 text-[#E5A32B]" />
                               Temp Spike
                             </span>
-                            <span className="font-mono font-bold text-[#B45309]">+{tempSpikeC}°C</span>
+                            <span className="font-mono font-bold text-[#FCD385]">+{tempSpikeC}°C</span>
                           </div>
                           <input
                             type="range"
@@ -1431,27 +1431,27 @@ export function AgentWorkspace() {
                 )}
 
                 {dockTab === "docs" && !docsGenerated && (
-                  <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-5 space-y-3">
-                    <div className="text-xs font-bold text-[#081525]">
+                  <div className="rounded-2xl bg-[#081525]/75 border border-white/10 p-5 space-y-3">
+                    <div className="text-xs font-bold text-[#F4F7FA]">
                       {workflowsActive ? "Agent is extracting documents…" : "Documents not generated yet"}
                     </div>
                     <div className="space-y-2">
-                      <div className="h-2 w-4/5 rounded bg-[#DFE9F1] animate-pulse" />
-                      <div className="h-2 w-3/5 rounded bg-[#DFE9F1] animate-pulse" />
-                      <div className="h-2 w-2/3 rounded bg-[#DFE9F1] animate-pulse" />
+                      <div className="h-2 w-4/5 rounded bg-white/12 animate-pulse" />
+                      <div className="h-2 w-3/5 rounded bg-white/12 animate-pulse" />
+                      <div className="h-2 w-2/3 rounded bg-white/12 animate-pulse" />
                     </div>
                   </div>
                 )}
 
                 {dockTab === "docs" && docsGenerated && (
                   <div className="space-y-4">
-                    <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-4 space-y-2.5">
+                    <div className="rounded-2xl bg-[#081525]/75 border border-white/10 p-4 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#081525]">Sue &amp; Labor Notice · Draft (Simulated)</span>
+                        <span className="text-xs font-bold text-[#F4F7FA]">Sue &amp; Labor Notice · Draft (Simulated)</span>
                         <div className="flex gap-1.5">
                           <button
                             onClick={() => copyDoc("sue", plan.sueAndLaborNotice)}
-                            className="rounded-lg border border-[#D6E1EA] bg-white px-2 py-1 text-[10px] font-semibold text-[#081525] flex items-center gap-1 cursor-pointer"
+                            className="rounded-lg border border-white/15 bg-[#0C1E35] px-2 py-1 text-[10px] font-semibold text-[#F4F7FA] flex items-center gap-1 cursor-pointer"
                           >
                             <Copy className="h-3 w-3" />
                             {copiedDoc === "sue" ? "Copied" : "Copy"}
@@ -1465,14 +1465,14 @@ export function AgentWorkspace() {
                           </button>
                         </div>
                       </div>
-                      <pre className="whitespace-pre-wrap font-mono text-[10.5px] bg-white border border-[#D6E1EA] rounded-xl p-3 text-[#1E3A5F] leading-relaxed">
+                      <pre className="whitespace-pre-wrap font-mono text-[10.5px] bg-[#0C1E35] border border-white/12 rounded-xl p-3 text-[#DFE9F1] leading-relaxed">
                         {plan.sueAndLaborNotice}
                       </pre>
                     </div>
 
-                    <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-4 space-y-2.5">
+                    <div className="rounded-2xl bg-[#081525]/75 border border-white/10 p-4 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#081525]">{customsDrafted ? "Mirsal-2 Amendment · Draft (Simulated)" : "Mirsal-2 Amendment · Preparing…"}</span>
+                        <span className="text-xs font-bold text-[#F4F7FA]">{customsDrafted ? "Mirsal-2 Amendment · Draft (Simulated)" : "Mirsal-2 Amendment · Preparing…"}</span>
                         <button
                           onClick={() =>
                             downloadFile(
@@ -1487,7 +1487,7 @@ export function AgentWorkspace() {
                           .json
                         </button>
                       </div>
-                      <pre className="font-mono text-[10.5px] bg-white border border-[#D6E1EA] rounded-xl p-3 text-[#1E3A5F] overflow-x-auto">
+                      <pre className="font-mono text-[10.5px] bg-[#0C1E35] border border-white/12 rounded-xl p-3 text-[#DFE9F1] overflow-x-auto">
                         {JSON.stringify(plan.mirsal2AmendmentPacket, null, 2)}
                       </pre>
                     </div>
@@ -1523,7 +1523,7 @@ export function AgentWorkspace() {
                                       className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-[10.5px] ${
                                         act.status === "blocked"
                                           ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
-                                          : "border-[#D6E1EA] bg-[#F4F7FA] text-[#47607E]"
+                                          : "border-white/12 bg-[#081525]/72 text-[#B0C5DF]"
                                       }`}
                                     >
                                       {act.status === "blocked" ? (
@@ -1550,25 +1550,25 @@ export function AgentWorkspace() {
                       <div ref={chatEndRef} />
                     </div>
 
-                    <div className="pt-3 mt-3 border-t border-[#D6E1EA] space-y-2">
+                    <div className="pt-3 mt-3 border-t border-white/12 space-y-2">
                       <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                         {grade !== "GRADE_C" && (
                           <button
                             onClick={() => sendMessage("Counter-offer the top buyer for 7% higher")}
-                            className="shrink-0 rounded-lg border border-[#B5E0CF] bg-[#EAF6F1] px-2.5 py-1 font-mono text-[10px] font-bold text-[#0E7F60] cursor-pointer"
+                            className="shrink-0 rounded-lg border border-[#B5E0CF] bg-[#119C76]/16 px-2.5 py-1 font-mono text-[10px] font-bold text-[#62D5B0] cursor-pointer"
                           >
                             Counter +7%
                           </button>
                         )}
                         <button
                           onClick={() => sendMessage("احسب الصلاحية لو التأخير وصل 96 ساعة")}
-                          className="shrink-0 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-[10px] font-bold text-[#2563EB] cursor-pointer"
+                          className="shrink-0 rounded-lg border border-[#BFDBFE] bg-[#2563EB]/16 px-2.5 py-1 text-[10px] font-bold text-[#2563EB] cursor-pointer"
                         >
                           تأخير 96 ساعة
                         </button>
                       </div>
 
-                      <div className="flex items-center gap-2 rounded-xl border border-[#CBD8E3] bg-[#F4F7FA] px-3 py-2 focus-within:border-[#2563EB] focus-within:bg-white transition">
+                      <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-[#081525]/72 px-3 py-2 focus-within:border-[#2563EB] focus-within:bg-[#0D223B] transition">
                         <input
                           ref={fileInputRef}
                           type="file"
@@ -1594,7 +1594,7 @@ export function AgentWorkspace() {
                             }
                           }}
                           placeholder={pendingCsvName ? `CSV: ${pendingCsvName}` : "Message agent (EN / AR)..."}
-                          className="flex-1 bg-transparent text-xs text-[#081525] placeholder:text-[#64748B] focus:outline-none"
+                          className="flex-1 bg-transparent text-xs text-[#F4F7FA] placeholder:text-[#64748B] focus:outline-none"
                         />
                         <button
                           onClick={() => sendMessage(input)}
@@ -1628,23 +1628,23 @@ export function AgentWorkspace() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl bg-white border border-[#D6E1EA] p-6 space-y-5 shadow-2xl"
+              className="w-full max-w-md rounded-2xl bg-[#0C1E35] border border-white/12 p-6 space-y-5 shadow-2xl"
             >
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-bold text-[#081525]">
+                <div className="flex items-center gap-2 text-sm font-bold text-[#F4F7FA]">
                   <KeyRound className="h-4 w-4 text-[#2563EB]" />
                   <span>Agent Settings &amp; Integrations</span>
                 </div>
                 <button
                   onClick={() => setSettingsOpen(false)}
-                  className="text-[#5A718C] hover:text-[#081525] cursor-pointer"
+                  className="text-[#94B2D1] hover:text-[#F4F7FA] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               <div className="space-y-2">
-                <label className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A718C]">
+                <label className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#94B2D1]">
                   Optional Gemini API Key (Live LLM Reasoning)
                 </label>
                 <input
@@ -1652,23 +1652,23 @@ export function AgentWorkspace() {
                   value={geminiApiKey}
                   onChange={(e) => setGeminiApiKey(e.target.value)}
                   placeholder="AIza..."
-                  className="w-full rounded-xl bg-[#F4F7FA] border border-[#D6E1EA] px-3.5 py-2.5 text-xs text-[#081525] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full rounded-xl bg-[#081525]/75 border border-white/10 px-3.5 py-2.5 text-xs text-[#F4F7FA] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
-              <div className="rounded-xl bg-[#F4F7FA] border border-[#D6E1EA] p-3.5 space-y-1.5 font-mono text-[11px]">
+              <div className="rounded-xl bg-[#081525]/75 border border-white/10 p-3.5 space-y-1.5 font-mono text-[11px]">
                 <div className="flex justify-between">
-                  <span className="text-[#47607E]">Q10 Decay &amp; HACCP Math</span>
+                  <span className="text-[#B0C5DF]">Q10 Decay &amp; HACCP Math</span>
                   <span className="text-[#119C76] font-bold">REAL ENGINE</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#47607E]">Gemini Reasoning</span>
+                  <span className="text-[#B0C5DF]">Gemini Reasoning</span>
                   <span className={geminiApiKey ? "text-[#119C76] font-bold" : "text-[#E5A32B] font-bold"}>
                     {geminiApiKey ? "LIVE CONNECTED" : "SIMULATED FALLBACK"}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#47607E]">WhatsApp / Mirsal-2 / Insurer</span>
+                  <span className="text-[#B0C5DF]">WhatsApp / Mirsal-2 / Insurer</span>
                   <span className="text-[#E5A32B] font-bold">SIMULATED DEMO</span>
                 </div>
               </div>

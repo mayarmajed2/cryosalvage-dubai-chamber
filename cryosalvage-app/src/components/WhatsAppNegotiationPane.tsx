@@ -94,14 +94,14 @@ export function WhatsAppNegotiationPane({
 
   // Lifecycle-synchronized status label
   const statusBadge = isConfirmedOffer
-    ? { label: "Closed · Rescue Dispatched", cls: "bg-[#EAF6F1] text-[#0E7F60] border-[#B5E0CF]" }
+    ? { label: "Closed · Rescue Dispatched", cls: "bg-[#119C76]/16 text-[#62D5B0] border-[#B5E0CF]" }
     : isBlocked
       ? { label: "Blocked · Bio-Recovery Only", cls: "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]" }
       : isBusy
         ? { label: "Agent Negotiating...", cls: "bg-[#ECFEFF] text-[#0891B2] border-[#A5F3FC]" }
         : hasNegotiated
-          ? { label: "Offer Improved · Awaiting Approval", cls: "bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]" }
-          : { label: "Conditional · Ready to Negotiate", cls: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]" };
+          ? { label: "Offer Improved · Awaiting Approval", cls: "bg-[#2563EB]/16 text-[#2563EB] border-[#BFDBFE]" }
+          : { label: "Conditional · Ready to Negotiate", cls: "bg-[#E5A32B]/18 text-[#FCD385] border-[#FDE68A]" };
 
   return (
     <div className="flex flex-col h-full gap-3.5 overflow-y-auto pr-0.5">
@@ -115,7 +115,7 @@ export function WhatsAppNegotiationPane({
           />
           {statusBadge.label}
         </span>
-        <span className="font-mono text-[10px] text-[#5A718C] flex items-center gap-1">
+        <span className="font-mono text-[10px] text-[#94B2D1] flex items-center gap-1">
           <Clock className="h-3 w-3 text-[#2563EB]" />
           {hrs}h {mins}m · SIM
         </span>
@@ -141,18 +141,18 @@ export function WhatsAppNegotiationPane({
       ) : (
         <>
           {/* ELEMENT 2: BEST CURRENT ELIGIBLE OFFER */}
-          <div className="rounded-2xl bg-white border border-[#C5DDFA] p-4 space-y-2.5 shadow-xs">
+          <div className="rounded-2xl bg-[#0C1E35] border border-[#C5DDFA] p-4 space-y-2.5 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A718C]">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#94B2D1]">
                 Best Eligible Offer
               </span>
-              <span className="rounded bg-[#FFFBEB] border border-[#FDE68A] px-2 py-0.5 font-mono text-[9px] font-bold text-[#B45309]">
+              <span className="rounded bg-[#E5A32B]/18 border border-[#FDE68A] px-2 py-0.5 font-mono text-[9px] font-bold text-[#FCD385]">
                 CONDITIONAL · UNCONFIRMED
               </span>
             </div>
 
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-mono text-3xl font-extrabold text-[#081525]">
+              <span className="font-mono text-3xl font-extrabold text-[#F4F7FA]">
                 ${topBidUsd.toLocaleString()}
               </span>
               <span className="text-xs font-semibold text-[#2563EB] truncate max-w-[175px]">
@@ -160,7 +160,7 @@ export function WhatsAppNegotiationPane({
               </span>
             </div>
 
-            <div className="rounded-lg bg-[#F4F7FA] border border-[#D6E1EA] px-3 py-2 text-[11px] text-[#3B5575] flex items-start gap-2">
+            <div className="rounded-lg bg-[#081525]/75 border border-white/10 px-3 py-2 text-[11px] text-[#3B5575] flex items-start gap-2">
               {isBlocked ? (
                 <ShieldAlert className="h-3.5 w-3.5 text-[#EF4444] shrink-0 mt-0.5" />
               ) : (
@@ -186,7 +186,7 @@ export function WhatsAppNegotiationPane({
                   Target ${targetPrice.toLocaleString()}
                 </span>
               </div>
-              <p className="text-xs text-[#1E3A5F] leading-snug">
+              <p className="text-xs text-[#DFE9F1] leading-snug">
                 {rulHours}h remaining window and competing Al Aweer interest support an autonomous +7% counter-offer.
               </p>
             </div>
@@ -206,7 +206,7 @@ export function WhatsAppNegotiationPane({
                     : `Authorize AI to Negotiate ($${targetPrice.toLocaleString()})`}
                 </button>
               ) : (
-                <div className="rounded-xl bg-[#EAF6F1] border border-[#B5E0CF] px-4 py-3 text-xs font-semibold text-[#065F46] text-center">
+                <div className="rounded-xl bg-[#119C76]/16 border border-[#B5E0CF] px-4 py-3 text-xs font-semibold text-[#065F46] text-center">
                   Offer improved to ${topBidUsd.toLocaleString()} — Complete Dual-Key Approval below to confirm.
                 </div>
               )}
@@ -216,21 +216,21 @@ export function WhatsAppNegotiationPane({
       )}
 
       {/* EXPANDABLE ADVANCED SECTION 1: FULL BILINGUAL CONVERSATION */}
-      <div className="rounded-xl border border-[#D6E1EA] bg-white overflow-hidden">
+      <div className="rounded-xl border border-white/15 bg-[#0C1E35] overflow-hidden">
         <button
           onClick={() => setShowConversation((v) => !v)}
-          className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-[#081525] hover:bg-[#F4F7FA] transition cursor-pointer"
+          className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-[#F4F7FA] hover:bg-[#081525]/72 transition cursor-pointer"
         >
           <span>Bilingual Conversation ({messages.length})</span>
           {showConversation ? (
-            <ChevronDown className="h-4 w-4 text-[#5A718C]" />
+            <ChevronDown className="h-4 w-4 text-[#94B2D1]" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-[#5A718C]" />
+            <ChevronRight className="h-4 w-4 text-[#94B2D1]" />
           )}
         </button>
 
         {showConversation && (
-          <div className="border-t border-[#D6E1EA] bg-[#F4F7FA] p-3 space-y-2 max-h-60 overflow-y-auto">
+          <div className="border-t border-white/12 bg-[#081525]/72 p-3 space-y-2 max-h-60 overflow-y-auto">
             {messages.map((m) => {
               const isAgent = m.sender === "agent";
               const isRtl = m.lang === "AR";
@@ -240,8 +240,8 @@ export function WhatsAppNegotiationPane({
                     dir={isRtl ? "rtl" : "ltr"}
                     className={`max-w-[90%] rounded-xl px-3 py-2 text-[11.5px] leading-relaxed border ${
                       isAgent
-                        ? "bg-[#DFE9F1] border-[#93C5FD] text-[#081525]"
-                        : "bg-white border-[#D6E1EA] text-[#081525]"
+                        ? "bg-white/12 border-[#93C5FD] text-[#F4F7FA]"
+                        : "bg-[#0C1E35] border-white/12 text-[#F4F7FA]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-0.5 font-mono text-[9px]">
@@ -253,7 +253,7 @@ export function WhatsAppNegotiationPane({
                         {isAgent && <CheckCheck className="h-3 w-3 text-[#08B4CB]" />}
                       </span>
                     </div>
-                    <div className="whitespace-pre-line text-[#1E3A5F]">{m.text}</div>
+                    <div className="whitespace-pre-line text-[#DFE9F1]">{m.text}</div>
                   </div>
                 </div>
               );
@@ -265,24 +265,24 @@ export function WhatsAppNegotiationPane({
 
       {/* EXPANDABLE ADVANCED SECTION 2: MANUAL COUNTER-OFFER OVERRIDE */}
       {!isConfirmedOffer && !isBlocked && (
-        <div className="rounded-xl border border-[#D6E1EA] bg-white overflow-hidden">
+        <div className="rounded-xl border border-white/15 bg-[#0C1E35] overflow-hidden">
           <button
             onClick={() => setShowManual((v) => !v)}
-            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-[#47607E] hover:bg-[#F4F7FA] transition cursor-pointer"
+            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-[#B0C5DF] hover:bg-[#081525]/72 transition cursor-pointer"
           >
             <span className="flex items-center gap-1.5">
               <Sliders className="h-3.5 w-3.5" />
               Manual Override &amp; Custom Counter
             </span>
             {showManual ? (
-              <ChevronDown className="h-4 w-4 text-[#5A718C]" />
+              <ChevronDown className="h-4 w-4 text-[#94B2D1]" />
             ) : (
-              <ChevronRight className="h-4 w-4 text-[#5A718C]" />
+              <ChevronRight className="h-4 w-4 text-[#94B2D1]" />
             )}
           </button>
 
           {showManual && (
-            <div className="border-t border-[#D6E1EA] p-3 space-y-2.5 bg-[#F4F7FA]">
+            <div className="border-t border-white/12 p-3 space-y-2.5 bg-[#081525]/72">
               <div className="flex gap-2">
                 <button
                   onClick={() => {
@@ -292,7 +292,7 @@ export function WhatsAppNegotiationPane({
                     );
                   }}
                   disabled={isBusy}
-                  className="flex-1 rounded-lg bg-white hover:bg-[#DFE9F1] border border-[#D6E1EA] py-1.5 font-mono text-[10px] font-bold text-[#081525] cursor-pointer"
+                  className="flex-1 rounded-lg bg-[#0C1E35] hover:bg-white/12 border border-white/12 py-1.5 font-mono text-[10px] font-bold text-[#F4F7FA] cursor-pointer"
                 >
                   +5% (${Math.round(topBidUsd * 1.05).toLocaleString()})
                 </button>
@@ -304,7 +304,7 @@ export function WhatsAppNegotiationPane({
                     );
                   }}
                   disabled={isBusy}
-                  className="flex-1 rounded-lg bg-white hover:bg-[#DFE9F1] border border-[#D6E1EA] py-1.5 font-mono text-[10px] font-bold text-[#081525] cursor-pointer"
+                  className="flex-1 rounded-lg bg-[#0C1E35] hover:bg-white/12 border border-white/12 py-1.5 font-mono text-[10px] font-bold text-[#F4F7FA] cursor-pointer"
                 >
                   +10% (${Math.round(topBidUsd * 1.1).toLocaleString()})
                 </button>
@@ -321,7 +321,7 @@ export function WhatsAppNegotiationPane({
                     }
                   }}
                   placeholder="Custom offer (e.g. $118,000)..."
-                  className="flex-1 rounded-lg bg-white border border-[#D6E1EA] px-3 py-1.5 text-xs text-[#081525] focus:outline-none focus:border-[#2563EB]"
+                  className="flex-1 rounded-lg bg-[#0C1E35] border border-white/12 px-3 py-1.5 text-xs text-[#F4F7FA] focus:outline-none focus:border-[#2563EB]"
                 />
                 <button
                   onClick={handleManualSend}

@@ -43,12 +43,12 @@ export function ThermalChart({ spec, readings }: Props) {
     <div className="w-full">
       <div className="flex items-center justify-between gap-2 mb-3">
         <div>
-          <h3 className="text-sm font-bold text-[#081525]">Reefer Thermal Telemetry</h3>
-          <p className="font-mono text-[11px] text-[#47607E]">
+          <h3 className="text-sm font-bold text-[#F4F7FA]">Reefer Thermal Telemetry</h3>
+          <p className="font-mono text-[11px] text-[#B0C5DF]">
             Optimal {spec.optimalTempC}°C · Peak {peak.tempC.toFixed(1)}°C at {peak.hourOffset}h
           </p>
         </div>
-        <div className="flex items-center gap-3 font-mono text-[10px] text-[#47607E]">
+        <div className="flex items-center gap-3 font-mono text-[10px] text-[#B0C5DF]">
           <span className="flex items-center gap-1.5">
             <span className="inline-block w-2.5 h-0.5 bg-[#E5A32B]" />
             Safe {spec.maxSafeTempC}°C
