@@ -2,23 +2,27 @@
 @import "leaflet/dist/leaflet.css";
 
 @theme inline {
-  --font-heading: var(--font-heading), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-body), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-heading: "Space Grotesk", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
-  --ice-white: #f2f7ff;
-  --glacier-blue: #dceefe;
-  --ocean-navy: #081d3f;
+  --font-heading: "Space Grotesk";
+  --font-body: "Inter";
+  --font-mono: "IBM Plex Mono";
+  --font-arabic: "IBM Plex Sans Arabic";
+  --ice-white: #f4f7fa;
+  --glacier-blue: #dfe9f1;
+  --ocean-navy: #081525;
   --royal-blue: #2563eb;
-  --crystal-cyan: #06b6d4;
-  --fresh-emerald: #10b981;
+  --crystal-cyan: #08b4cb;
+  --fresh-emerald: #119c76;
 }
 
 html {
   background-color: #f2f7ff;
-  color: #081d3f;
+  color: #081525;
   scrollbar-color: #b8d3f2 #f2f7ff;
   scrollbar-width: thin;
 }
@@ -61,7 +65,7 @@ input[type="range"].arctic-slider {
   appearance: none;
   height: 5px;
   border-radius: 999px;
-  background: #dceefe;
+  background: #dfe9f1;
   outline: none;
 }
 
@@ -85,23 +89,16 @@ input[type="range"].arctic-slider::-webkit-slider-thumb:hover {
 
 /* Subtle Blue-Tinted Glass Surface with Layered Shadows & Top Highlight */
 .glass-panel {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.92) 0%,
-    rgba(242, 247, 255, 0.86) 100%
-  );
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid #c5ddfa;
+  background: #ffffff;
+  border: 1px solid #d6e1ea;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 10px 30px rgba(8, 29, 63, 0.07),
-    0 2px 6px rgba(37, 99, 235, 0.05);
+    0 1px 2px rgba(8, 21, 37, 0.04),
+    0 6px 18px rgba(8, 21, 37, 0.05);
 }
 
 /* Deep Ocean Navy Accent Panel (for strategic contrast) */
 .navy-panel {
-  background: linear-gradient(150deg, #081d3f 0%, #0d2b5c 100%);
+  background: linear-gradient(150deg, #081525 0%, #102640 100%);
   border: 1px solid rgba(220, 238, 254, 0.16);
   box-shadow: 0 16px 40px rgba(8, 29, 63, 0.24);
 }

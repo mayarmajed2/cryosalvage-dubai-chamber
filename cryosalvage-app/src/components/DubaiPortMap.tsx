@@ -19,8 +19,8 @@ const PORT_COORDS: Record<string, [number, number]> = {
 };
 
 const DEST_COORDS: Record<SafetyGrade, { pos: [number, number]; label: string; color: string }> = {
-  GRADE_A: { pos: [25.1765, 55.3982], label: "Al Aweer Central Market", color: "#10B981" },
-  GRADE_B: { pos: [24.9855, 55.1642], label: "DIP Pasteurization Facility", color: "#F59E0B" },
+  GRADE_A: { pos: [25.1765, 55.3982], label: "Al Aweer Central Market", color: "#119C76" },
+  GRADE_B: { pos: [24.9855, 55.1642], label: "DIP Pasteurization Facility", color: "#E5A32B" },
   GRADE_C: { pos: [24.8565, 55.0735], label: "DIC Biofuel & Composting", color: "#EF4444" },
 };
 
@@ -69,14 +69,14 @@ export default function DubaiPortMap({
 
     const origin = PORT_COORDS[container.id] ?? [25.0045, 55.0608];
     const dest = DEST_COORDS[activeGrade];
-    const routeColor = rescueExecuted ? "#10B981" : dest.color;
+    const routeColor = rescueExecuted ? "#119C76" : dest.color;
 
     L.circle(origin, {
       radius: 18000,
       color: "#2563EB",
       weight: 1.2,
       opacity: 0.35,
-      fillColor: "#06B6D4",
+      fillColor: "#08B4CB",
       fillOpacity: 0.06,
       dashArray: "4 4",
     }).addTo(group);
@@ -91,8 +91,8 @@ export default function DubaiPortMap({
     const originIcon = L.divIcon({
       className: "custom-pin",
       html: `<div style="display:flex;align-items:center;gap:6px;transform:translate(-8px,-50%);">
-        <span style="width:12px;height:12px;border-radius:999px;background:#081D3F;border:2.5px solid #FFFFFF;box-shadow:0 2px 8px rgba(8,29,63,0.4);display:inline-block;"></span>
-        <span style="background:#081D3F;color:#FFFFFF;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap;">${container.containerNo}</span>
+        <span style="width:12px;height:12px;border-radius:999px;background:#081525;border:2.5px solid #FFFFFF;box-shadow:0 2px 8px rgba(8,29,63,0.4);display:inline-block;"></span>
+        <span style="background:#081525;color:#FFFFFF;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap;">${container.containerNo}</span>
       </div>`,
       iconSize: [0, 0],
     });
@@ -102,7 +102,7 @@ export default function DubaiPortMap({
       className: "custom-pin",
       html: `<div style="display:flex;align-items:center;gap:6px;transform:translate(-8px,-50%);">
         <span style="width:12px;height:12px;border-radius:999px;background:${routeColor};border:2.5px solid #FFFFFF;box-shadow:0 2px 8px rgba(0,0,0,0.25);display:inline-block;"></span>
-        <span style="background:#FFFFFF;color:#081D3F;border:1px solid #D5E6FB;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(8,29,63,0.12);">${buyerName ? buyerName.split(" ").slice(0, 3).join(" ") : dest.label}</span>
+        <span style="background:#FFFFFF;color:#081525;border:1px solid #D6E1EA;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(8,29,63,0.12);">${buyerName ? buyerName.split(" ").slice(0, 3).join(" ") : dest.label}</span>
       </div>`,
       iconSize: [0, 0],
     });
@@ -112,14 +112,14 @@ export default function DubaiPortMap({
   }, [container.id, container.containerNo, activeGrade, rescueExecuted, buyerName]);
 
   return (
-    <div className="relative w-full h-[250px] rounded-2xl overflow-hidden border border-[#D5E6FB] bg-[#DCEEFE]">
+    <div className="relative w-full h-[250px] rounded-2xl overflow-hidden border border-[#D6E1EA] bg-[#DFE9F1]">
       <div ref={mapElRef} className="w-full h-full" />
-      <div className="pointer-events-none absolute top-3 left-3 z-[400] flex items-center gap-2 rounded-lg bg-white/95 backdrop-blur border border-[#D5E6FB] px-3 py-1.5 shadow-sm">
+      <div className="pointer-events-none absolute top-3 left-3 z-[400] flex items-center gap-2 rounded-lg bg-white/95 backdrop-blur border border-[#D6E1EA] px-3 py-1.5 shadow-sm">
         <span
           className="h-2 w-2 rounded-full"
-          style={{ backgroundColor: rescueExecuted ? "#10B981" : DEST_COORDS[activeGrade].color }}
+          style={{ backgroundColor: rescueExecuted ? "#119C76" : DEST_COORDS[activeGrade].color }}
         />
-        <span className="font-mono text-[11px] font-bold text-[#081D3F]">
+        <span className="font-mono text-[11px] font-bold text-[#081525]">
           {container.terminal} → {DEST_COORDS[activeGrade].label}
         </span>
       </div>

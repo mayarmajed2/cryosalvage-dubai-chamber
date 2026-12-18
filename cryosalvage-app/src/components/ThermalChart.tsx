@@ -37,20 +37,20 @@ export function ThermalChart({ spec, readings }: Props) {
   const peak = sorted.reduce((acc, r) => (r.tempC > acc.tempC ? r : acc), sorted[0]);
   const hasBreach = peak.tempC > spec.criticalBreachTempC;
   const hasWarn = peak.tempC > spec.maxSafeTempC;
-  const strokeColor = hasBreach ? "#EF4444" : hasWarn ? "#F59E0B" : "#2563EB";
+  const strokeColor = hasBreach ? "#EF4444" : hasWarn ? "#E5A32B" : "#2563EB";
 
   return (
     <div className="w-full">
       <div className="flex items-center justify-between gap-2 mb-3">
         <div>
-          <h3 className="text-sm font-bold text-[#081D3F]">Reefer Thermal Telemetry</h3>
+          <h3 className="text-sm font-bold text-[#081525]">Reefer Thermal Telemetry</h3>
           <p className="font-mono text-[11px] text-[#47607E]">
             Optimal {spec.optimalTempC}°C · Peak {peak.tempC.toFixed(1)}°C at {peak.hourOffset}h
           </p>
         </div>
         <div className="flex items-center gap-3 font-mono text-[10px] text-[#47607E]">
           <span className="flex items-center gap-1.5">
-            <span className="inline-block w-2.5 h-0.5 bg-[#F59E0B]" />
+            <span className="inline-block w-2.5 h-0.5 bg-[#E5A32B]" />
             Safe {spec.maxSafeTempC}°C
           </span>
           <span className="flex items-center gap-1.5">
@@ -72,7 +72,7 @@ export function ThermalChart({ spec, readings }: Props) {
           const y = toY(tick);
           return (
             <g key={tick}>
-              <line x1={left} y1={y} x2={right} y2={y} stroke="#E2EEFC" strokeWidth="1" />
+              <line x1={left} y1={y} x2={right} y2={y} stroke="#E3EAF0" strokeWidth="1" />
               <text x={left - 8} y={y + 3.5} textAnchor="end" fill="#64748B" fontSize="10" fontFamily="var(--font-mono)">
                 {tick}°
               </text>
@@ -80,7 +80,7 @@ export function ThermalChart({ spec, readings }: Props) {
           );
         })}
 
-        <line x1={left} y1={safeY} x2={right} y2={safeY} stroke="#F59E0B" strokeOpacity="0.7" strokeWidth="1" strokeDasharray="4 4" />
+        <line x1={left} y1={safeY} x2={right} y2={safeY} stroke="#E5A32B" strokeOpacity="0.7" strokeWidth="1" strokeDasharray="4 4" />
         <line x1={left} y1={critY} x2={right} y2={critY} stroke="#EF4444" strokeOpacity="0.75" strokeWidth="1" strokeDasharray="4 4" />
 
         <path d={areaPath} fill="url(#thermalAreaBright)" />

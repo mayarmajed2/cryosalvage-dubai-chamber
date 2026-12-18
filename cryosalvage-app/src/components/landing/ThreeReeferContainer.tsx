@@ -114,6 +114,7 @@ export function ThreeReeferContainer({
   const heatmapMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
   const cargoGroupRef = useRef<THREE.Group | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
     if (resetSignal > 0 && resetFnRef.current) {
@@ -300,9 +301,9 @@ export function ThreeReeferContainer({
     const scene = new THREE.Scene();
     // Clear cutaway camera framing so interior cargo crates are unmistakably visible on load
     const camera = new THREE.PerspectiveCamera(29, width / height, 0.1, 100);
-    const baseCamDist = 7.65;
-    camera.position.set(3.85, 2.5, 6.05);
-    camera.lookAt(0, -0.06, 0);
+    const baseCamDist = 7.9;
+    camera.position.set(3.85, 2.52, 6.15);
+    camera.lookAt(0, -0.04, 0);
 
     // Bright Daylight Atmospheric Lighting (White Refrigerated Surfaces & Light-Blue Sky Reflections)
     scene.add(new THREE.HemisphereLight(0xffffff, 0xbcd9fa, 1.35));
@@ -516,9 +517,13 @@ export function ThreeReeferContainer({
       depthWrite: false,
     });
     heatmapMatRef.current = heatmapMat;
-    const heatmapMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.85, 1.44), heatmapMat);
-    heatmapMesh.rotation.x = -Math.PI / 2;
-    heatmapMesh.position.set(0, 0.44, 0);
+    const heatmapMesh = new THREE.Group();
+    const heatTopPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.85, 1.44), heatmapMat);
+    heatTopPlane.rotation.x = -Math.PI / 2;
+    heatTopPlane.position.set(0, 0.44, 0);
+    const heatBackPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.85, 1.32), heatmapMat);
+    heatBackPlane.position.set(0, -0.02, -0.74);
+    heatmapMesh.add(heatTopPlane, heatBackPlane);
     root.add(heatmapMesh);
 
     // --- 5. FROSTED EDGES & AI SCANNING BEAM ---
@@ -555,16 +560,26 @@ export function ThreeReeferContainer({
 
     // --- 6. THERMAL SENSORS ---
     const sensorMat = new THREE.MeshBasicMaterial({ color: STATE_COLORS[stateRef.current] });
+    const sensorHaloMat = new THREE.MeshBasicMaterial({
+      color: STATE_COLORS[stateRef.current],
+      transparent: true,
+      opacity: 0.45,
+      side: THREE.DoubleSide,
+    });
     const sensors = [
       [-1.55, 0.66, 0.62],
       [-0.2, 0.66, 0.0],
       [1.1, 0.66, 0.62],
       [1.75, -0.32, 0.0],
     ].map(([x, y, z]) => {
-      const s = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 16), sensorMat);
-      s.position.set(x, y, z);
-      root.add(s);
-      return s;
+      const grp = new THREE.Group();
+      grp.position.set(x, y, z);
+      const s = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), sensorMat);
+      const halo = new THREE.Mesh(new THREE.RingGeometry(0.095, 0.13, 20), sensorHaloMat);
+      halo.lookAt(3.85, 2.5, 6.1);
+      grp.add(s, halo);
+      root.add(grp);
+      return grp;
     });
 
     // --- 7. ANIMATED COLD AIRFLOW STREAMLINES ---
@@ -728,6 +743,7 @@ export function ThreeReeferContainer({
       beamMat.color.lerp(targetColor, 0.08);
       (scanFrame.material as THREE.LineBasicMaterial).color.lerp(targetColor, 0.08);
       sensorMat.color.lerp(targetColor, 0.08);
+      sensorHaloMat.color.lerp(targetColor, 0.08);
       (platformRing.material as THREE.MeshBasicMaterial).color.lerp(targetColor, 0.08);
 
       const vm = viewModeRef.current;
@@ -799,9 +815,14 @@ export function ThreeReeferContainer({
       }
 
       renderer.render(scene, camera);
+      if (!readyMarked) {
+        readyMarked = true;
+        setIsReady(true);
+      }
       animId = requestAnimationFrame(animate);
     };
 
+    let readyMarked = false;
     animate();
 
     return () => {
@@ -833,7 +854,28 @@ export function ThreeReeferContainer({
   return (
     <div
       ref={mountRef}
-      className={`${className} ${interactive ? "cursor-grab active:cursor-grabbing" : ""} select-none`}
-    />
+      className={`relative ${className} ${interactive ? "cursor-grab active:cursor-grabbing" : ""} select-none`}
+    >
+      {!isReady && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 transition-opacity duration-300"
+        >
+          <svg
+            viewBox="0 0 260 150"
+            className="w-56 h-32 opacity-70 animate-pulse"
+            fill="none"
+          >
+            <ellipse cx="130" cy="118" rx="92" ry="20" stroke="#08B4CB" strokeOpacity="0.35" strokeDasharray="4 4" />
+            <polygon points="52,54 148,26 212,56 116,84" fill="#F4F7FA" fillOpacity="0.35" stroke="#08B4CB" strokeWidth="1.4" />
+            <polygon points="52,54 116,84 116,124 52,94" fill="#DFE9F1" fillOpacity="0.3" stroke="#08B4CB" strokeWidth="1.4" />
+            <polygon points="116,84 212,56 212,96 116,124" fill="#FFFFFF" fillOpacity="0.4" stroke="#08B4CB" strokeWidth="1.4" />
+          </svg>
+          <span className="font-mono text-[10px] tracking-wider uppercase text-[#08B4CB]/80">
+            Initializing 3D Digital Twin…
+          </span>
+        </div>
+      )}
+    </div>
   );
 }

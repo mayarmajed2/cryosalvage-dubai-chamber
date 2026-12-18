@@ -1,30 +1,5 @@
 ﻿import type { Metadata } from "next";
-import { Space_Grotesk, Inter, IBM_Plex_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-heading",
-  weight: ["400", "500", "600", "700"],
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-body",
-  weight: ["400", "500", "600", "700"],
-});
-
-const ibmMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  weight: ["400", "500", "600"],
-});
-
-const ibmArabic = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic"],
-  variable: "--font-arabic",
-  weight: ["400", "500", "600", "700"],
-});
 
 export const metadata: Metadata = {
   title: "CryoSalvage — One AI Agent. From Cargo Risk to Rescue.",
@@ -38,11 +13,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`scroll-smooth ${spaceGrotesk.variable} ${inter.variable} ${ibmMono.variable} ${ibmArabic.variable}`}
-    >
-      <body className="font-sans antialiased min-h-screen bg-[#F2F7FF] text-[#081D3F] overflow-x-hidden selection:bg-[#2563EB]/15 selection:text-[#2563EB]">
+    <html lang="en" className="scroll-smooth">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="font-sans antialiased min-h-screen bg-[#F4F7FA] text-[#081525] overflow-x-hidden selection:bg-[#2563EB]/15 selection:text-[#2563EB]">
         {children}
       </body>
     </html>

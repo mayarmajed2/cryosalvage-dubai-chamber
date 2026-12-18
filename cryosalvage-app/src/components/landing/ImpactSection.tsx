@@ -62,7 +62,7 @@ export function ImpactSection({ lang }: Props) {
   return (
     <section
       id="impact"
-      className="scroll-mt-20 relative min-h-[640px] py-24 sm:py-32 overflow-hidden bg-[#06101E] text-[#F1F6FF]"
+      className="scroll-mt-20 relative min-h-[640px] py-24 sm:py-32 overflow-hidden bg-[#081525] text-[#F4F7FA]"
     >
       {/* Photorealistic Golden-Hour Aerial Container Terminal */}
       <motion.div
@@ -80,34 +80,34 @@ export function ImpactSection({ lang }: Props) {
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(105deg, rgba(6, 16, 30, 0.88) 0%, rgba(6, 16, 30, 0.62) 52%, rgba(6, 16, 30, 0.36) 100%)",
+            "linear-gradient(105deg, rgba(8, 21, 37, 0.88) 0%, rgba(8, 21, 37, 0.62) 52%, rgba(8, 21, 37, 0.36) 100%)",
         }}
       />
       {/* Top & bottom seamless transitions into deep navy sections */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#06101E] to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#081525] to-transparent"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#06101E] to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#081525] to-transparent"
       />
 
       <div className="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 flex flex-col justify-between gap-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
           <div className="lg:col-span-6 space-y-5">
-            <p className="inline-flex items-center gap-2.5 font-mono text-xs font-semibold tracking-[0.2em] text-[#06B6D4] uppercase">
-              <span className="h-px w-5 bg-[#06B6D4]" />
+            <p className="inline-flex items-center gap-2.5 font-mono text-xs font-semibold tracking-[0.2em] text-[#08B4CB] uppercase">
+              <span className="h-px w-5 bg-[#08B4CB]" />
               {t.eyebrow}
             </p>
 
-            <h2 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-[#F1F6FF] leading-[1.04]">
+            <h2 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-[#F4F7FA] leading-[1.04]">
               {t.headlineTop}
               <br />
               {t.headlineBottom}
             </h2>
 
-            <p className="text-base text-[#F1F6FF]/85 leading-relaxed max-w-md">{t.subtext}</p>
+            <p className="text-base text-[#F4F7FA]/85 leading-relaxed max-w-md">{t.subtext}</p>
           </div>
 
           <motion.div
@@ -120,7 +120,7 @@ export function ImpactSection({ lang }: Props) {
             <div className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#B0C5DF]">
               {heroMetric.label}
             </div>
-            <div className="font-display text-6xl sm:text-8xl lg:text-[104px] font-bold tracking-[-0.04em] leading-none text-[#F1F6FF] drop-shadow-[0_6px_24px_rgba(6,16,30,0.45)]">
+            <div className="font-display text-6xl sm:text-8xl lg:text-[104px] font-bold tracking-[-0.04em] leading-none text-[#F4F7FA] drop-shadow-[0_6px_24px_rgba(8,21,37,0.45)]">
               <AnimatedCounter
                 value={heroMetric.value}
                 prefix={heroMetric.prefix}
@@ -142,10 +142,10 @@ export function ImpactSection({ lang }: Props) {
                 transition={{ duration: 0.5, delay: idx * 0.08 }}
                 className="space-y-1.5"
               >
-                <div className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#F1F6FF]">
+                <div className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#F4F7FA]">
                   <AnimatedCounter value={m.value} prefix={m.prefix} suffix={m.suffix} />
                 </div>
-                <div className="text-sm font-medium text-[#F1F6FF]/90">{m.label}</div>
+                <div className="text-sm font-medium text-[#F4F7FA]/90">{m.label}</div>
               </motion.div>
             ))}
           </div>

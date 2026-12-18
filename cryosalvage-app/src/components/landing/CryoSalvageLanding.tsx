@@ -54,7 +54,7 @@ export function CryoSalvageLanding() {
   const toggleLang = () => setLang((prev) => (prev === "en" ? "ar" : "en"));
 
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen bg-[#06101E] text-[#F1F6FF]">
+    <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen bg-[#081525] text-[#F4F7FA]">
       <Navbar lang={lang} onToggleLang={toggleLang} />
       <main>
         <HeroSection lang={lang} telemetry={sharedTelemetry} />

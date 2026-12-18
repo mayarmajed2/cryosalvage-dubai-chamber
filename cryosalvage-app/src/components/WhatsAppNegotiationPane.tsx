@@ -94,7 +94,7 @@ export function WhatsAppNegotiationPane({
 
   // Lifecycle-synchronized status label
   const statusBadge = isConfirmedOffer
-    ? { label: "Closed · Rescue Dispatched", cls: "bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]" }
+    ? { label: "Closed · Rescue Dispatched", cls: "bg-[#EAF6F1] text-[#0E7F60] border-[#B5E0CF]" }
     : isBlocked
       ? { label: "Blocked · Bio-Recovery Only", cls: "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]" }
       : isBusy
@@ -110,7 +110,7 @@ export function WhatsAppNegotiationPane({
         <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${statusBadge.cls}`}>
           <span
             className={`h-1.5 w-1.5 rounded-full ${
-              isConfirmedOffer ? "bg-[#10B981]" : isBlocked ? "bg-[#EF4444]" : "bg-[#06B6D4] animate-pulse"
+              isConfirmedOffer ? "bg-[#119C76]" : isBlocked ? "bg-[#EF4444]" : "bg-[#08B4CB] animate-pulse"
             }`}
           />
           {statusBadge.label}
@@ -123,15 +123,15 @@ export function WhatsAppNegotiationPane({
 
       {/* CLOSED FINAL SETTLEMENT STATE (When Rescue is Dispatched) */}
       {isConfirmedOffer ? (
-        <div className="rounded-2xl bg-[#081D3F] text-white p-5 space-y-3 shadow-md">
-          <div className="flex items-center gap-2 text-[#34D399] font-mono text-[10px] font-bold uppercase tracking-wider">
+        <div className="rounded-2xl bg-[#081525] text-white p-5 space-y-3 shadow-md">
+          <div className="flex items-center gap-2 text-[#5CC9A4] font-mono text-[10px] font-bold uppercase tracking-wider">
             <CheckCircle2 className="h-4 w-4" />
             Final Settlement Closed (Simulated)
           </div>
           <div className="font-mono text-3xl font-extrabold text-white">
             ${topBidUsd.toLocaleString()}
           </div>
-          <div className="text-xs text-[#DCEEFE]">
+          <div className="text-xs text-[#DFE9F1]">
             Confirmed buyer: <strong className="text-white">{topBuyer}</strong>
           </div>
           <div className="pt-2 border-t border-white/15 font-mono text-[10px] text-[#93C5FD]">
@@ -152,7 +152,7 @@ export function WhatsAppNegotiationPane({
             </div>
 
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-mono text-3xl font-extrabold text-[#081D3F]">
+              <span className="font-mono text-3xl font-extrabold text-[#081525]">
                 ${topBidUsd.toLocaleString()}
               </span>
               <span className="text-xs font-semibold text-[#2563EB] truncate max-w-[175px]">
@@ -160,11 +160,11 @@ export function WhatsAppNegotiationPane({
               </span>
             </div>
 
-            <div className="rounded-lg bg-[#F2F7FF] border border-[#D5E6FB] px-3 py-2 text-[11px] text-[#3B5575] flex items-start gap-2">
+            <div className="rounded-lg bg-[#F4F7FA] border border-[#D6E1EA] px-3 py-2 text-[11px] text-[#3B5575] flex items-start gap-2">
               {isBlocked ? (
                 <ShieldAlert className="h-3.5 w-3.5 text-[#EF4444] shrink-0 mt-0.5" />
               ) : (
-                <ShieldCheck className="h-3.5 w-3.5 text-[#06B6D4] shrink-0 mt-0.5" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#08B4CB] shrink-0 mt-0.5" />
               )}
               <span>
                 {isBlocked
@@ -179,10 +179,10 @@ export function WhatsAppNegotiationPane({
             <div className="rounded-2xl bg-gradient-to-br from-[#EFF6FF] to-[#ECFEFF] border border-[#BFDBFE] p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-[#2563EB]">
-                  <Cpu className="h-3.5 w-3.5 text-[#06B6D4]" />
+                  <Cpu className="h-3.5 w-3.5 text-[#08B4CB]" />
                   AI STRATEGY (SIMULATED)
                 </span>
-                <span className="font-mono text-sm font-extrabold text-[#10B981]">
+                <span className="font-mono text-sm font-extrabold text-[#119C76]">
                   Target ${targetPrice.toLocaleString()}
                 </span>
               </div>
@@ -206,7 +206,7 @@ export function WhatsAppNegotiationPane({
                     : `Authorize AI to Negotiate ($${targetPrice.toLocaleString()})`}
                 </button>
               ) : (
-                <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-3 text-xs font-semibold text-[#065F46] text-center">
+                <div className="rounded-xl bg-[#EAF6F1] border border-[#B5E0CF] px-4 py-3 text-xs font-semibold text-[#065F46] text-center">
                   Offer improved to ${topBidUsd.toLocaleString()} — Complete Dual-Key Approval below to confirm.
                 </div>
               )}
@@ -216,10 +216,10 @@ export function WhatsAppNegotiationPane({
       )}
 
       {/* EXPANDABLE ADVANCED SECTION 1: FULL BILINGUAL CONVERSATION */}
-      <div className="rounded-xl border border-[#D5E6FB] bg-white overflow-hidden">
+      <div className="rounded-xl border border-[#D6E1EA] bg-white overflow-hidden">
         <button
           onClick={() => setShowConversation((v) => !v)}
-          className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-[#081D3F] hover:bg-[#F2F7FF] transition cursor-pointer"
+          className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-[#081525] hover:bg-[#F4F7FA] transition cursor-pointer"
         >
           <span>Bilingual Conversation ({messages.length})</span>
           {showConversation ? (
@@ -230,7 +230,7 @@ export function WhatsAppNegotiationPane({
         </button>
 
         {showConversation && (
-          <div className="border-t border-[#D5E6FB] bg-[#F2F7FF] p-3 space-y-2 max-h-60 overflow-y-auto">
+          <div className="border-t border-[#D6E1EA] bg-[#F4F7FA] p-3 space-y-2 max-h-60 overflow-y-auto">
             {messages.map((m) => {
               const isAgent = m.sender === "agent";
               const isRtl = m.lang === "AR";
@@ -240,8 +240,8 @@ export function WhatsAppNegotiationPane({
                     dir={isRtl ? "rtl" : "ltr"}
                     className={`max-w-[90%] rounded-xl px-3 py-2 text-[11.5px] leading-relaxed border ${
                       isAgent
-                        ? "bg-[#DCEEFE] border-[#93C5FD] text-[#081D3F]"
-                        : "bg-white border-[#D5E6FB] text-[#081D3F]"
+                        ? "bg-[#DFE9F1] border-[#93C5FD] text-[#081525]"
+                        : "bg-white border-[#D6E1EA] text-[#081525]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-0.5 font-mono text-[9px]">
@@ -250,7 +250,7 @@ export function WhatsAppNegotiationPane({
                       </span>
                       <span className="text-[#64748B] flex items-center gap-0.5">
                         {m.time}
-                        {isAgent && <CheckCheck className="h-3 w-3 text-[#06B6D4]" />}
+                        {isAgent && <CheckCheck className="h-3 w-3 text-[#08B4CB]" />}
                       </span>
                     </div>
                     <div className="whitespace-pre-line text-[#1E3A5F]">{m.text}</div>
@@ -265,10 +265,10 @@ export function WhatsAppNegotiationPane({
 
       {/* EXPANDABLE ADVANCED SECTION 2: MANUAL COUNTER-OFFER OVERRIDE */}
       {!isConfirmedOffer && !isBlocked && (
-        <div className="rounded-xl border border-[#D5E6FB] bg-white overflow-hidden">
+        <div className="rounded-xl border border-[#D6E1EA] bg-white overflow-hidden">
           <button
             onClick={() => setShowManual((v) => !v)}
-            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-[#47607E] hover:bg-[#F2F7FF] transition cursor-pointer"
+            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-[#47607E] hover:bg-[#F4F7FA] transition cursor-pointer"
           >
             <span className="flex items-center gap-1.5">
               <Sliders className="h-3.5 w-3.5" />
@@ -282,7 +282,7 @@ export function WhatsAppNegotiationPane({
           </button>
 
           {showManual && (
-            <div className="border-t border-[#D5E6FB] p-3 space-y-2.5 bg-[#F2F7FF]">
+            <div className="border-t border-[#D6E1EA] p-3 space-y-2.5 bg-[#F4F7FA]">
               <div className="flex gap-2">
                 <button
                   onClick={() => {
@@ -292,7 +292,7 @@ export function WhatsAppNegotiationPane({
                     );
                   }}
                   disabled={isBusy}
-                  className="flex-1 rounded-lg bg-white hover:bg-[#DCEEFE] border border-[#D5E6FB] py-1.5 font-mono text-[10px] font-bold text-[#081D3F] cursor-pointer"
+                  className="flex-1 rounded-lg bg-white hover:bg-[#DFE9F1] border border-[#D6E1EA] py-1.5 font-mono text-[10px] font-bold text-[#081525] cursor-pointer"
                 >
                   +5% (${Math.round(topBidUsd * 1.05).toLocaleString()})
                 </button>
@@ -304,7 +304,7 @@ export function WhatsAppNegotiationPane({
                     );
                   }}
                   disabled={isBusy}
-                  className="flex-1 rounded-lg bg-white hover:bg-[#DCEEFE] border border-[#D5E6FB] py-1.5 font-mono text-[10px] font-bold text-[#081D3F] cursor-pointer"
+                  className="flex-1 rounded-lg bg-white hover:bg-[#DFE9F1] border border-[#D6E1EA] py-1.5 font-mono text-[10px] font-bold text-[#081525] cursor-pointer"
                 >
                   +10% (${Math.round(topBidUsd * 1.1).toLocaleString()})
                 </button>
@@ -321,7 +321,7 @@ export function WhatsAppNegotiationPane({
                     }
                   }}
                   placeholder="Custom offer (e.g. $118,000)..."
-                  className="flex-1 rounded-lg bg-white border border-[#D5E6FB] px-3 py-1.5 text-xs text-[#081D3F] focus:outline-none focus:border-[#2563EB]"
+                  className="flex-1 rounded-lg bg-white border border-[#D6E1EA] px-3 py-1.5 text-xs text-[#081525] focus:outline-none focus:border-[#2563EB]"
                 />
                 <button
                   onClick={handleManualSend}

@@ -56,7 +56,7 @@ import { WhatsAppNegotiationPane } from "./WhatsAppNegotiationPane";
 const DubaiPortMap = dynamic(() => import("./DubaiPortMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-[250px] rounded-xl border border-[#D5E6FB] bg-[#DCEEFE] flex items-center justify-center font-mono text-xs text-[#2563EB]">
+    <div className="w-full h-[250px] rounded-xl border border-[#D6E1EA] bg-[#DFE9F1] flex items-center justify-center font-mono text-xs text-[#2563EB]">
       Loading Jebel Ali — Al Aweer map...
     </div>
   ),
@@ -90,7 +90,7 @@ function FormattedMessage({ text }: { text: string }) {
     line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, idx) => {
       if (part.startsWith("**") && part.endsWith("**")) {
         return (
-          <strong key={idx} className="font-bold text-[#081D3F]">
+          <strong key={idx} className="font-bold text-[#081525]">
             {part.slice(2, -2)}
           </strong>
         );
@@ -118,7 +118,7 @@ function FormattedMessage({ text }: { text: string }) {
         if (trimmed.startsWith("•") || trimmed.startsWith("- ")) {
           return (
             <div key={i} className="flex items-start gap-2">
-              <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#06B6D4] shrink-0" />
+              <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#08B4CB] shrink-0" />
               <span>{renderInline(trimmed.replace(/^[•-]\s*/, ""))}</span>
             </div>
           );
@@ -179,12 +179,14 @@ export function AgentWorkspace() {
   const [showHeatmap, setShowHeatmap] = useState<boolean>(true);
   const [zoomLevel, setZoomLevel] = useState<number>(1.0);
 
-  const [replayStage, setReplayStage] = useState<number>(4);
+  const [replayStage, setReplayStage] = useState<number>(0);
   const [isReplaying, setIsReplaying] = useState<boolean>(false);
+  const [replayRun, setReplayRun] = useState<number>(0);
 
   const [dockTab, setDockTab] = useState<DockTab>(null);
-  const [dockWidth, setDockWidth] = useState<number>(430);
+  const [dockWidth, setDockWidth] = useState<number>(375);
   const isResizingRef = useRef(false);
+  const [activeSensor, setActiveSensor] = useState<number | null>(null);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -224,34 +226,41 @@ export function AgentWorkspace() {
     };
   }, []);
 
+  // Agent execution stages (0 = reset, 1–8 timed, 9 = dispatch, derived from approvals only)
+  // 1 anomaly · 2 shelf life · 3 safety eligibility · 4 strategy · 5 parallel workflows
+  // 6 offers compared · 7 recommended plan · 8 awaiting clearance + dual approval
   function startReplaySequence() {
     setSafetyOk(false);
     setOwnerApproved(false);
     setInsurerApproved(false);
     setExecutedAt(null);
-    setIsReplaying(true);
     setReplayStage(0);
+    setReplayRun((r) => r + 1);
+    setIsReplaying(true);
   }
 
   useEffect(() => {
     if (!isReplaying) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
-    for (let s = 1; s <= 4; s++) {
+    const stageDelays = [0, 450, 1150, 1850, 2550, 3250, 4650, 5450, 6150];
+    for (let s = 1; s <= 8; s++) {
       timers.push(
         setTimeout(() => {
           setReplayStage(s);
-          if (s === 4) setIsReplaying(false);
-        }, s * 620)
+          if (s === 8) setIsReplaying(false);
+        }, stageDelays[s])
       );
     }
     return () => timers.forEach(clearTimeout);
-  }, [isReplaying]);
+  }, [isReplaying, replayRun]);
 
   async function loadScenario(containerId: string) {
     const c = JEBEL_ALI_CONTAINERS.find((x) => x.id === containerId) ?? JEBEL_ALI_CONTAINERS[0];
     setSelectedId(c.id);
     setLiveDelay(c.delayHours);
     setTempSpikeC(0);
+    // Synchronously compute deterministic baseline plan so switching is instant even before API completes
+    setPlan(runAutonomousRescueOrchestrator(c));
     setIsBusy(true);
     startReplaySequence();
 
@@ -408,18 +417,18 @@ export function AgentWorkspace() {
     ? "mint"
     : grade === "GRADE_C"
       ? "coral"
-      : grade === "GRADE_B" || (isReplaying && replayStage < 2)
+      : grade === "GRADE_B" || (isReplaying && replayStage < 3)
         ? "amber"
         : "cyan";
 
   const accentHex =
     containerVisualState === "mint"
-      ? "#10B981"
+      ? "#119C76"
       : containerVisualState === "coral"
         ? "#EF4444"
         : containerVisualState === "amber"
-          ? "#F59E0B"
-          : "#06B6D4";
+          ? "#E5A32B"
+          : "#08B4CB";
 
   const cargoKind: TwinCargoKind =
     selectedId === "jebel-ali-salmon"
@@ -428,22 +437,67 @@ export function AgentWorkspace() {
         ? "citrus"
         : "avocados";
 
+  // Preliminary eligibility ≠ verified safety. Clearance only after the human safety check.
   const safetyStatusLabel =
-    grade === "GRADE_C"
-      ? "BLOCKED · BIO-ONLY"
-      : grade === "GRADE_B"
-        ? "PROCESSING ONLY"
-        : "GRADE A · INSPECT";
+    replayStage < 3
+      ? "ASSESSING…"
+      : grade === "GRADE_C"
+        ? safetyOk
+          ? "QUARANTINE SEALED · BIO-ONLY"
+          : "BLOCKED · BIO-ONLY"
+        : grade === "GRADE_B"
+          ? safetyOk
+            ? "PROCESS CHECK OK"
+            : "PRELIM · PROCESS ONLY"
+          : safetyOk
+            ? "INSPECTION OK"
+            : "PRELIM · INSPECT";
 
   const safetyConditionText =
     grade === "GRADE_C"
-      ? "Quarantine Seal & Bio-Diversion"
+      ? safetyOk
+        ? "Quarantine Sealed"
+        : "Confirm Quarantine Seal"
       : grade === "GRADE_B"
-        ? "Processing-Only (DM Check)"
-        : "Municipal Inspection Verified";
+        ? safetyOk
+          ? "Processing Check Confirmed"
+          : "Confirm Processing-Only Check"
+        : safetyOk
+          ? "Inspection Confirmed"
+          : "Confirm Municipal Inspection";
 
-  const displayedRul = replayStage >= 1 ? plan.spoilage.remainingUsefulLifeHours : 0;
-  const displayedRecovery = replayStage >= 3 ? plan.financials.salvageRecoveredUsd : 0;
+  const approvalsUnlocked = replayStage >= 8 && !isReplaying;
+  const displayedRul = replayStage >= 2 ? plan.spoilage.remainingUsefulLifeHours : 0;
+  const recoveryReady = replayStage >= 7;
+  const displayedRecovery = recoveryReady ? plan.financials.salvageRecoveredUsd : 0;
+  const workflowsActive = replayStage >= 5;
+  const offersReceived = replayStage >= 6;
+  const docsGenerated = replayStage >= 6;
+  const customsDrafted = replayStage >= 7;
+
+  // Contextual action label — derived strictly from execution state
+  const agentActionLabel = allApproved
+    ? "Dispatch confirmed · SIM"
+    : replayStage === 0
+      ? "Initializing rescue"
+      : replayStage === 1
+        ? "Analyzing temperature history"
+        : replayStage === 2
+          ? "Estimating shelf life"
+          : replayStage === 3
+            ? "Checking safety eligibility"
+            : replayStage === 4
+              ? "Selecting recovery strategy"
+              : replayStage === 5
+                ? "Running 3 workflows"
+                : replayStage === 6
+                  ? "Comparing buyer offers"
+                  : replayStage === 7
+                    ? "Recovery plan ready"
+                    : "Awaiting approvals";
+
+  const packetsToCore = isReplaying && replayStage >= 1 && replayStage <= 4;
+  const packetsToWorkflows = isReplaying && replayStage >= 5 && replayStage <= 7;
 
   const readings = plan.container.readings;
   const maxT = Math.max(plan.container.spec.criticalBreachTempC + 2, ...readings.map((r) => r.tempC + 1));
@@ -457,13 +511,13 @@ export function AgentWorkspace() {
   const critLineY = 36 - (plan.container.spec.criticalBreachTempC / Math.max(1, maxT)) * 30;
 
   return (
-    <div className="relative h-screen flex flex-col bg-gradient-to-br from-[#F2F7FF] via-[#F7FAFF] to-[#DCEEFE]/65 text-[#081D3F] overflow-hidden">
+    <div className="relative h-screen flex flex-col bg-gradient-to-br from-[#F4F7FA] via-[#F4F7FA] to-[#DFE9F1] text-[#081525] overflow-hidden">
       {/* RICH OCEAN NAVY TOP NAVIGATION BAR */}
-      <header className="relative z-20 h-14 shrink-0 bg-[#081D3F] text-white border-b border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3 shadow-md">
+      <header className="relative z-20 h-14 shrink-0 bg-[#081525] text-white border-b border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3 shadow-md">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/8 hover:bg-white/15 px-2.5 py-1.5 text-xs text-[#DCEEFE] hover:text-white transition"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/8 hover:bg-white/15 px-2.5 py-1.5 text-xs text-[#DFE9F1] hover:text-white transition"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
           </Link>
@@ -476,8 +530,8 @@ export function AgentWorkspace() {
                 c.id === "jebel-ali-salmon"
                   ? "#EF4444"
                   : c.id === "jebel-ali-citrus"
-                    ? "#F59E0B"
-                    : "#10B981";
+                    ? "#E5A32B"
+                    : "#119C76";
               return (
                 <button
                   key={c.id}
@@ -485,7 +539,7 @@ export function AgentWorkspace() {
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold transition cursor-pointer ${
                     active
                       ? "bg-[#2563EB] border-[#60A5FA] text-white shadow-xs"
-                      : "bg-white/5 border-white/10 text-[#DCEEFE]/80 hover:bg-white/10 hover:text-white"
+                      : "bg-white/5 border-white/10 text-[#DFE9F1]/80 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: dot }} />
@@ -499,9 +553,9 @@ export function AgentWorkspace() {
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={startReplaySequence}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/8 hover:bg-white/15 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#DCEEFE] hover:text-white transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/8 hover:bg-white/15 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#DFE9F1] hover:text-white transition cursor-pointer"
           >
-            <RotateCcw className={`h-3 w-3 ${isReplaying ? "animate-spin text-[#06B6D4]" : ""}`} />
+            <RotateCcw className={`h-3 w-3 ${isReplaying ? "animate-spin text-[#08B4CB]" : ""}`} />
             <span className="hidden sm:inline">Replay Rescue</span>
           </button>
 
@@ -509,7 +563,7 @@ export function AgentWorkspace() {
             onClick={() => setDockTab((t) => (t === "chat" ? null : "chat"))}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
               dockTab === "chat"
-                ? "border-[#06B6D4] bg-[#06B6D4] text-[#081D3F]"
+                ? "border-[#08B4CB] bg-[#08B4CB] text-[#081525]"
                 : "border-white/15 bg-white/8 hover:bg-white/15 text-white"
             }`}
           >
@@ -520,7 +574,7 @@ export function AgentWorkspace() {
           <button
             onClick={() => setSettingsOpen(true)}
             aria-label="Settings"
-            className="rounded-lg border border-white/15 bg-white/8 hover:bg-white/15 p-1.5 text-[#DCEEFE] hover:text-white transition cursor-pointer"
+            className="rounded-lg border border-white/15 bg-white/8 hover:bg-white/15 p-1.5 text-[#DFE9F1] hover:text-white transition cursor-pointer"
           >
             <Settings className="h-4 w-4" />
           </button>
@@ -535,13 +589,17 @@ export function AgentWorkspace() {
             <div className="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between">
               <div>
                 <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5A718C]">
-                  Remaining Shelf Life
+                  Est. Shelf Life (Q10)
                 </div>
                 <div className="font-mono text-2xl font-extrabold text-[#2563EB]">
-                  <AnimatedNumber value={displayedRul} suffix="h" />
+                  {replayStage >= 2 ? (
+                    <AnimatedNumber value={displayedRul} suffix="h" />
+                  ) : (
+                    <span className="text-base font-semibold text-[#8A9BAD]">Estimating…</span>
+                  )}
                 </div>
               </div>
-              <div className="h-9 w-9 rounded-xl bg-[#DCEEFE] flex items-center justify-center">
+              <div className="h-9 w-9 rounded-xl bg-[#DFE9F1] flex items-center justify-center">
                 <Clock className="h-5 w-5 text-[#2563EB]" />
               </div>
             </div>
@@ -549,14 +607,20 @@ export function AgentWorkspace() {
             <div className="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between">
               <div>
                 <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5A718C]">
-                  Potential Recovery
+                  {recoveryReady ? "Recommended Recovery" : "Potential Recovery"}
                 </div>
-                <div className="font-mono text-2xl font-extrabold text-[#10B981]">
-                  <AnimatedNumber value={displayedRecovery} prefix="$" />
+                <div className="font-mono text-2xl font-extrabold text-[#119C76]">
+                  {recoveryReady ? (
+                    <AnimatedNumber value={displayedRecovery} prefix="$" />
+                  ) : (
+                    <span className="text-base font-semibold text-[#8A9BAD]">
+                      {workflowsActive ? "Awaiting offers…" : "Pending"}
+                    </span>
+                  )}
                 </div>
               </div>
-              <div className="h-9 w-9 rounded-xl bg-[#ECFDF5] flex items-center justify-center">
-                <Wallet className="h-5 w-5 text-[#10B981]" />
+              <div className="h-9 w-9 rounded-xl bg-[#EAF6F1] flex items-center justify-center">
+                <Wallet className="h-5 w-5 text-[#119C76]" />
               </div>
             </div>
 
@@ -565,12 +629,12 @@ export function AgentWorkspace() {
                 <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5A718C]">
                   Cargo Quantity
                 </div>
-                <div className="font-mono text-2xl font-extrabold text-[#081D3F]">
+                <div className="font-mono text-2xl font-extrabold text-[#081525]">
                   {plan.container.spec.weightTons} MT
                 </div>
               </div>
-              <div className="h-9 w-9 rounded-xl bg-[#F2F7FF] border border-[#D5E6FB] flex items-center justify-center">
-                <Package className="h-5 w-5 text-[#081D3F]" />
+              <div className="h-9 w-9 rounded-xl bg-[#F4F7FA] border border-[#D6E1EA] flex items-center justify-center">
+                <Package className="h-5 w-5 text-[#081525]" />
               </div>
             </div>
 
@@ -595,15 +659,15 @@ export function AgentWorkspace() {
           <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch relative">
             {/* LEFT 7 COLS: LUMINOUS ICY-BLUE STUDIO BACKDROP FOR HIGH CONTRAST AGAINST WHITE CONTAINER */}
             <div
-              className="lg:col-span-7 rounded-3xl border border-[#B8D7FA] shadow-[0_16px_44px_rgba(8,29,63,0.1)] flex flex-col justify-between overflow-hidden relative p-3.5"
+              className="lg:col-span-7 rounded-3xl border border-[#D6E1EA] shadow-[0_10px_30px_rgba(8,21,37,0.07)] flex flex-col justify-between overflow-hidden relative p-3.5"
               style={{
                 background:
-                  "radial-gradient(ellipse 85% 70% at 50% 45%, #DCEEFE 0%, #BFE0FD 52%, #9EC9FA 100%)",
+                  "radial-gradient(ellipse 85% 70% at 50% 42%, #F7F9FB 0%, #E9EFF4 55%, #D8E3EB 100%)",
               }}
             >
               {/* Toolbar */}
               <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex rounded-xl bg-white/95 border border-[#D5E6FB] p-0.5 shadow-2xs">
+                <div className="inline-flex rounded-xl bg-white/95 border border-[#D6E1EA] p-0.5 shadow-2xs">
                   {(
                     [
                       { id: "exterior", label: "Exterior", icon: Eye },
@@ -620,7 +684,7 @@ export function AgentWorkspace() {
                         className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold transition cursor-pointer ${
                           active
                             ? "bg-[#2563EB] text-white shadow-2xs"
-                            : "text-[#47607E] hover:text-[#081D3F]"
+                            : "text-[#47607E] hover:text-[#081525]"
                         }`}
                       >
                         <Icon className="h-3 w-3" />
@@ -631,55 +695,104 @@ export function AgentWorkspace() {
                 </div>
 
                 <div className="flex items-center gap-1.5">
+                  {/* Thermal Sensor Inspection Controls */}
+                  <div className="hidden sm:inline-flex items-center rounded-lg border border-[#D6E1EA] bg-white p-0.5">
+                    {[
+                      { id: 0, label: "S1", zone: "Evap Supply", offset: -0.6 },
+                      { id: 1, label: "S2", zone: "Core Pallet", offset: 0.0 },
+                      { id: 2, label: "S3", zone: "Door Return", offset: 0.5 },
+                    ].map((sn) => {
+                      const on = activeSensor === sn.id;
+                      return (
+                        <button
+                          key={sn.id}
+                          type="button"
+                          onClick={() => setActiveSensor(on ? null : sn.id)}
+                          aria-label={`Inspect thermal sensor ${sn.label} (${sn.zone})`}
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold transition cursor-pointer ${
+                            on
+                              ? "bg-[#081525] text-white"
+                              : "text-[#47607E] hover:text-[#081525]"
+                          }`}
+                        >
+                          {sn.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                   <button
+                    type="button"
                     onClick={() => setShowHeatmap((v) => !v)}
                     className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-[10px] font-bold transition cursor-pointer ${
                       showHeatmap
-                        ? "border-[#F59E0B] bg-[#FFFBEB] text-[#B45309]"
-                        : "border-[#D5E6FB] bg-white text-[#47607E]"
+                        ? "border-[#E5A32B] bg-[#FFFBEB] text-[#B45309]"
+                        : "border-[#D6E1EA] bg-white text-[#47607E]"
                     }`}
                   >
                     <Flame className="h-3 w-3" />
                     Heatmap
                   </button>
                   <button
-                    onClick={() => setZoomLevel((z) => Math.min(1.35, Number((z + 0.12).toFixed(2))))}
+                    type="button"
+                    onClick={() => setZoomLevel((z) => Math.min(1.28, Number((z + 0.1).toFixed(2))))}
                     aria-label="Zoom in"
-                    className="rounded-lg border border-[#D5E6FB] bg-white hover:bg-[#DCEEFE] p-1 text-[#081D3F] cursor-pointer"
+                    className="rounded-lg border border-[#D6E1EA] bg-white hover:bg-[#DFE9F1] p-1 text-[#081525] cursor-pointer"
                   >
                     <ZoomIn className="h-3.5 w-3.5" />
                   </button>
                   <button
-                    onClick={() => setZoomLevel((z) => Math.max(0.75, Number((z - 0.12).toFixed(2))))}
+                    type="button"
+                    onClick={() => setZoomLevel((z) => Math.max(0.78, Number((z - 0.1).toFixed(2))))}
                     aria-label="Zoom out"
-                    className="rounded-lg border border-[#D5E6FB] bg-white hover:bg-[#DCEEFE] p-1 text-[#081D3F] cursor-pointer"
+                    className="rounded-lg border border-[#D6E1EA] bg-white hover:bg-[#DFE9F1] p-1 text-[#081525] cursor-pointer"
                   >
                     <ZoomOut className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
 
-              {/* 3D Daylight Refrigerated Container */}
-              <div className="flex-1 min-h-[210px] -my-2 relative">
+              {/* 3D Daylight Refrigerated Container (Zero Overlap with Thermal Log) */}
+              <div className="flex-1 min-h-[210px] relative">
+                {activeSensor !== null && (
+                  <div className="absolute top-2 right-2 z-20 rounded-xl bg-[#081525]/92 text-white border border-white/15 px-3 py-2 shadow-md font-mono text-[10px] space-y-0.5">
+                    <div className="text-[#8FD8E4] font-bold">
+                      {activeSensor === 0
+                        ? "SENSOR S1 · EVAP SUPPLY"
+                        : activeSensor === 1
+                          ? "SENSOR S2 · CORE PALLET"
+                          : "SENSOR S3 · DOOR RETURN"}
+                    </div>
+                    <div className="text-xs font-bold">
+                      {(
+                        plan.spoilage.maxRecordedTempC +
+                        (activeSensor === 0 ? -0.6 : activeSensor === 1 ? 0 : 0.4)
+                      ).toFixed(1)}
+                      °C{" "}
+                      <span className="text-white/65 font-normal">
+                        (setpoint {plan.container.spec.optimalTempC}°C)
+                      </span>
+                    </div>
+                  </div>
+                )}
                 <ThreeReeferContainer
                   state={containerVisualState}
                   viewMode={viewMode}
                   showHeatmap={showHeatmap}
                   cargoKind={cargoKind}
-                  zoomLevel={zoomLevel}
+                  zoomLevel={zoomLevel * 0.94}
                   interactive={true}
-                  className="w-full h-full min-h-[220px]"
+                  className="w-full h-full min-h-[210px]"
                 />
               </div>
 
               {/* Compact Live Thermal Strip */}
-              <div className="relative z-10 rounded-xl bg-white/95 border border-[#D5E6FB] px-3.5 py-2 flex items-center justify-between gap-4 shadow-2xs">
+              <div className="relative z-10 rounded-xl bg-white/95 border border-[#D6E1EA] px-3.5 py-2 flex items-center justify-between gap-4 shadow-2xs">
                 <div className="shrink-0 space-y-0.5">
                   <div className="font-mono text-[10px] font-bold text-[#5A718C] flex items-center gap-1">
-                    <Thermometer className="h-3 w-3 text-[#F59E0B]" />
+                    <Thermometer className="h-3 w-3 text-[#E5A32B]" />
                     THERMAL LOG
                   </div>
-                  <div className="font-mono text-xs font-bold text-[#081D3F]">
+                  <div className="font-mono text-xs font-bold text-[#081525]">
                     Peak <span style={{ color: accentHex }}>{plan.spoilage.maxRecordedTempC}°C</span> · +{liveDelay}h
                   </div>
                 </div>
@@ -709,7 +822,7 @@ export function AgentWorkspace() {
                   className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[10px] font-bold transition cursor-pointer ${
                     dockTab === "map"
                       ? "bg-[#2563EB] text-white border-[#2563EB]"
-                      : "bg-[#F2F7FF] hover:bg-[#DCEEFE] border-[#C9E0FA] text-[#2563EB]"
+                      : "bg-[#F4F7FA] hover:bg-[#DFE9F1] border-[#CBD8E3] text-[#2563EB]"
                   }`}
                 >
                   <MapPin className="h-3 w-3" />
@@ -720,228 +833,290 @@ export function AgentWorkspace() {
 
             {/* RIGHT 5 COLS: OCEAN NAVY AI CORE HUB + TURQUOISE CONDUITS + 3 CLEAN WHITE WORKFLOW CARDS */}
             <div className="lg:col-span-5 flex flex-col gap-2.5 justify-between relative lg:pl-20">
-              {/* Deep Ocean Navy Central "CryoSalvage AI" Core Hub (Zero Overlap with Cards) */}
-              <div className="hidden lg:flex pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 z-20 flex-col items-center gap-1.5 w-16">
+              {/* Central "CryoSalvage AI" Core Hub — state-driven, no decorative cycling */}
+              <div className="hidden lg:flex pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 z-20 flex-col items-center gap-1.5 w-[72px]">
+                {/* Packet lane: container → AI Core (stages 1–4 only) */}
+                <div className="absolute -left-6 top-7 h-px w-8 bg-[#08B4CB]/30">
+                  {packetsToCore &&
+                    [0, 1].map((i) => (
+                      <motion.span
+                        key={`pk-${replayRun}-${i}`}
+                        className="absolute -top-[3px] h-1.5 w-1.5 rounded-full bg-[#08B4CB]"
+                        initial={{ x: -4, opacity: 0 }}
+                        animate={{ x: [-4, 28], opacity: [0, 1, 0] }}
+                        transition={{ duration: 0.9, delay: i * 0.45, repeat: Infinity, ease: "easeInOut" }}
+                      />
+                    ))}
+                </div>
                 <div className="relative h-14 w-14 flex items-center justify-center">
                   <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
-                    className="absolute inset-0 rounded-full border-2 border-dashed border-[#06B6D4]/70"
+                    animate={isReplaying ? { rotate: 360 } : { rotate: 0 }}
+                    transition={isReplaying ? { duration: 6, repeat: Infinity, ease: "linear" } : { duration: 0.4 }}
+                    className="absolute inset-0 rounded-full border-2 border-dashed"
+                    style={{ borderColor: `${accentHex}AA` }}
                   />
-                  <motion.div
-                    animate={{ scale: [1, 1.2, 1], opacity: [0.2, 0.45, 0.2] }}
-                    transition={{ duration: 2, repeat: Infinity }}
-                    className="absolute inset-1 rounded-full blur-md bg-[#06B6D4]"
-                  />
-                  <div className="relative h-11 w-11 rounded-full bg-[#081D3F] border-2 border-[#06B6D4] flex flex-col items-center justify-center shadow-[0_8px_24px_rgba(8,29,63,0.3)]">
-                    <Cpu className="h-3.5 w-3.5 text-[#06B6D4]" />
-                    <span className="font-mono text-[6.5px] font-bold text-white mt-0.5">AI CORE</span>
+                  <div
+                    className="relative h-11 w-11 rounded-full bg-[#081525] border-2 flex flex-col items-center justify-center shadow-[0_6px_18px_rgba(8,21,37,0.25)] transition-colors duration-500"
+                    style={{ borderColor: accentHex }}
+                  >
+                    <Cpu className="h-3.5 w-3.5" style={{ color: accentHex }} />
+                    <span className="font-mono text-[7px] font-bold text-white mt-0.5">AI CORE</span>
                   </div>
                 </div>
-                <div className="rounded-full bg-[#081D3F] px-2 py-0.5 font-mono text-[8px] font-bold text-white whitespace-nowrap shadow">
+                <div className="rounded-full bg-[#081525] px-2 py-0.5 font-mono text-[9px] font-bold text-white whitespace-nowrap shadow">
                   CryoSalvage AI
                 </div>
-                {(isReplaying || allApproved) && (
-                  <motion.div
-                    key={allApproved ? "done" : replayStage}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="rounded-lg bg-[#081D3F] border border-[#06B6D4]/50 px-1.5 py-0.5 font-mono text-[8px] font-semibold text-[#DCEEFE] text-center leading-tight shadow"
-                  >
-                    {allApproved
-                      ? "Dispatched Gate 4"
-                      : replayStage === 0
-                        ? "Temp spike found"
-                        : replayStage === 1
-                          ? "Q10 shelf life"
-                          : replayStage === 2
-                            ? "Clause 16 ready"
-                            : replayStage === 3
-                              ? "Ranking offers"
-                              : "Dual approval"}
-                  </motion.div>
-                )}
+                <motion.div
+                  key={agentActionLabel}
+                  initial={{ opacity: 0, y: 3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25 }}
+                  aria-live="polite"
+                  className="rounded-lg bg-white border border-[#D6E1EA] px-1.5 py-1 text-[9px] font-semibold text-[#081525] text-center leading-tight shadow-sm w-[76px]"
+                >
+                  {agentActionLabel}
+                </motion.div>
               </div>
 
-              {/* Vivid Crystal-Cyan Animated Data Connections */}
+              {/* Data connections AI Core → 3 workflows (packets only while executing) */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 40 300"
                 preserveAspectRatio="none"
                 className="hidden lg:block pointer-events-none absolute left-10 top-6 bottom-6 w-10 h-[calc(100%-3rem)]"
               >
-                <motion.path
+                <path
                   d="M 0 150 L 18 150 L 18 46 L 40 46 M 18 150 L 40 150 M 18 150 L 18 254 L 40 254"
                   fill="none"
-                  stroke="#06B6D4"
-                  strokeOpacity={replayStage >= 2 ? 0.7 : 0.25}
+                  stroke="#08B4CB"
+                  strokeOpacity={workflowsActive ? 0.7 : 0.22}
                   strokeWidth="2"
-                  strokeDasharray="4 4"
-                  animate={{ strokeDashoffset: [0, -24] }}
-                  transition={{ duration: 1.4, repeat: Infinity, ease: "linear" }}
+                  strokeDasharray={workflowsActive ? "0" : "4 4"}
+                  style={{ transition: "stroke-opacity 400ms ease" }}
                 />
-                {[46, 150, 254].map((ty, idx) => (
-                  <motion.circle
-                    key={ty}
-                    r="3"
-                    fill="#2563EB"
-                    initial={{ cx: 18, cy: 150, opacity: 0 }}
-                    animate={{
-                      cx: [18, 18, 38],
-                      cy: [150, ty, ty],
-                      opacity: [0, 1, 0],
-                    }}
-                    transition={{
-                      duration: 1.8,
-                      delay: idx * 0.35,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }}
-                  />
-                ))}
+                {packetsToWorkflows &&
+                  [46, 150, 254].map((ty, idx) => (
+                    <motion.circle
+                      key={`${replayRun}-${ty}`}
+                      r="3"
+                      fill="#2563EB"
+                      initial={{ cx: 18, cy: 150, opacity: 0 }}
+                      animate={{
+                        cx: [18, 18, 38],
+                        cy: [150, ty, ty],
+                        opacity: [0, 1, 0],
+                      }}
+                      transition={{
+                        duration: 1.1,
+                        delay: idx * 0.15,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                      }}
+                    />
+                  ))}
               </svg>
 
               {/* CARD 01: INSURANCE */}
               <button
+                type="button"
                 onClick={() => setDockTab((t) => (t === "docs" ? null : "docs"))}
-                className={`flex-1 text-left glass-panel rounded-2xl p-3.5 flex flex-col justify-between gap-2 relative overflow-hidden transition cursor-pointer ${
+                aria-label="Open insurance document details"
+                className={`group flex-1 text-left glass-panel rounded-2xl p-3.5 flex flex-col justify-between gap-2 relative overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2563EB] ${
                   dockTab === "docs" ? "border-[#2563EB] ring-2 ring-[#2563EB]/15" : "hover:border-[#2563EB]/50"
                 }`}
               >
-                <div className="animate-scan-sweep pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-transparent via-[#06B6D4]/15 to-transparent" />
+                {replayStage === 5 && (
+                  <div className="animate-scan-sweep pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-transparent via-[#08B4CB]/15 to-transparent" />
+                )}
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-xs font-bold text-[#081D3F]">
+                  <span className="flex items-center gap-2 text-xs font-bold text-[#081525]">
                     <FileText className="h-3.5 w-3.5 text-[#2563EB]" />
                     01 · Insurance
                   </span>
-                  <span className="rounded-full bg-[#DCEEFE] px-2 py-0.5 font-mono text-[9px] font-bold text-[#2563EB]">
-                    {replayStage >= 2 ? "EXTRACTED · SIM" : "SCANNING..."}
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-bold border ${
+                      docsGenerated
+                        ? "bg-[#EEF3FD] border-[#C7D6F5] text-[#2563EB]"
+                        : "bg-white border-[#D6E1EA] text-[#5A718C]"
+                    }`}
+                  >
+                    {docsGenerated ? "DRAFT READY · SIM" : workflowsActive ? "EXTRACTING…" : "STANDBY"}
                   </span>
                 </div>
-                <div className="rounded-lg bg-[#F2F7FF] border border-[#D5E6FB] p-2 space-y-1 font-mono text-[10px]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[#081D3F] font-bold">Clause 16 · Sue &amp; Labor</span>
-                    <span className="text-[#10B981] font-bold">
-                      -${plan.financials.insurerSavingsUsd.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-1 flex-1 rounded bg-[#DCEEFE]" />
-                    <span className="text-[9px] text-[#5A718C]">Draft Ready</span>
-                  </div>
+                <div className="rounded-lg bg-[#F4F7FA] border border-[#D6E1EA] p-2 space-y-1 font-mono text-[10px]">
+                  {docsGenerated ? (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[#081525] font-bold">Clause 16 · Sue &amp; Labor</span>
+                        <span className="text-[#119C76] font-bold">
+                          -${plan.financials.insurerSavingsUsd.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="text-[9px] text-[#5A718C]">Mitigation notice drafted · review required</div>
+                    </>
+                  ) : (
+                    <div className="space-y-1.5 py-0.5">
+                      <div className="h-1.5 w-4/5 rounded bg-[#DFE9F1]" />
+                      <div className="h-1.5 w-3/5 rounded bg-[#DFE9F1]" />
+                    </div>
+                  )}
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-[#DCEEFE] overflow-hidden">
+                <div className="h-1.5 w-full rounded-full bg-[#DFE9F1] overflow-hidden">
                   <motion.div
-                    animate={{ width: replayStage >= 2 ? "100%" : "30%" }}
+                    animate={{ width: docsGenerated ? "100%" : workflowsActive ? "55%" : "0%" }}
                     transition={{ duration: 0.45 }}
-                    className="h-full bg-gradient-to-r from-[#2563EB] to-[#06B6D4]"
+                    className="h-full bg-[#2563EB]"
                   />
+                </div>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-visible:translate-y-0 transition-transform duration-200 bg-[#081525] px-3.5 py-1.5 text-[10px] text-white">
+                  <span className="text-[#8FD8E4]">Now:</span>{" "}
+                  {docsGenerated ? "Draft ready · open to inspect" : workflowsActive ? "Extracting insurance clause" : "Waiting for strategy"}
                 </div>
               </button>
 
               {/* CARD 02: BUYER NEGOTIATION */}
               <button
+                type="button"
                 onClick={() => setDockTab((t) => (t === "whatsapp" ? null : "whatsapp"))}
-                className={`flex-1 text-left glass-panel rounded-2xl p-3.5 flex flex-col justify-between gap-2 transition cursor-pointer ${
-                  dockTab === "whatsapp" ? "border-[#10B981] ring-2 ring-[#10B981]/15" : "hover:border-[#10B981]/50"
+                aria-label="Open buyer negotiation details"
+                className={`group flex-1 text-left glass-panel rounded-2xl p-3.5 flex flex-col justify-between gap-2 relative overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2563EB] ${
+                  dockTab === "whatsapp" ? "border-[#119C76] ring-2 ring-[#119C76]/15" : "hover:border-[#119C76]/50"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-xs font-bold text-[#081D3F]">
-                    <MessageSquare className="h-3.5 w-3.5 text-[#10B981]" />
-                    02 · Buyer Negotiation
+                  <span className="flex items-center gap-2 text-xs font-bold text-[#081525]">
+                    <MessageSquare className="h-3.5 w-3.5 text-[#119C76]" />
+                    02 · {grade === "GRADE_C" ? "Authorized Disposition" : "Buyer Negotiation"}
                   </span>
                   <span
                     className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[9px] font-bold border ${
                       allApproved
-                        ? "bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]"
-                        : "bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]"
+                        ? "bg-[#EAF6F1] border-[#B5E0CF] text-[#0E7F60]"
+                        : offersReceived
+                          ? "bg-[#FCF5E8] border-[#F0D9A8] text-[#9A6A12]"
+                          : "bg-white border-[#D6E1EA] text-[#5A718C]"
                     }`}
                   >
-                    {allApproved ? "CONFIRMED" : "CONDITIONAL"}
+                    {allApproved ? "CONFIRMED · SIM" : offersReceived ? "CONDITIONAL" : workflowsActive ? "NEGOTIATING…" : "STANDBY"}
                   </span>
                 </div>
 
+                {grade === "GRADE_C" && (
+                  <div className="rounded-md bg-[#FDF0F0] border border-[#F3CACA] px-2 py-1 text-[9px] font-semibold text-[#A33A3A]">
+                    Human-consumption sale blocked · bio-recovery only
+                  </div>
+                )}
+
                 <div className="space-y-1.5">
-                  {plan.bids.slice(0, 2).map((b) => {
-                    const pct =
-                      replayStage >= 3
-                        ? Math.min(100, Math.round((b.bidUsd / plan.container.spec.cargoValueUsd) * 140))
-                        : 18;
+                  {plan.bids.slice(0, 2).map((b, idx) => {
+                    const revealed = offersReceived;
+                    const pct = revealed
+                      ? Math.min(100, Math.round((b.bidUsd / plan.container.spec.cargoValueUsd) * 140))
+                      : 0;
                     const isAr = b.channel.includes("(AR)");
+                    const highlight = b.isWinner && recoveryReady;
                     return (
-                      <div key={b.id} className="rounded-lg bg-[#F2F7FF] border border-[#D5E6FB] px-2.5 py-1.5 space-y-1">
-                        <div className="flex justify-between font-mono text-[10px] gap-2">
+                      <div key={b.id} className="rounded-lg bg-[#F4F7FA] border border-[#D6E1EA] px-2.5 py-1.5 space-y-1">
+                        <div dir="ltr" className="flex items-center justify-between font-mono text-[10px] gap-3">
+                          {revealed ? (
+                            <span
+                              dir={isAr ? "rtl" : "ltr"}
+                              className={`min-w-0 flex-1 truncate text-left ${
+                                highlight ? "text-[#0E7F60] font-bold" : "text-[#47607E]"
+                              }`}
+                            >
+                              {b.buyerName}
+                            </span>
+                          ) : (
+                            <span className="min-w-0 flex-1 text-[#8A9BAD] truncate">
+                              {workflowsActive ? `Awaiting offer ${idx + 1}…` : "—"}
+                            </span>
+                          )}
                           <span
-                            dir={isAr ? "rtl" : "ltr"}
-                            className={b.isWinner ? "text-[#059669] font-bold truncate" : "text-[#47607E] truncate"}
+                            dir="ltr"
+                            className={`shrink-0 pl-1 ${
+                              highlight ? "text-[#081525] font-bold" : "text-[#47607E]"
+                            }`}
                           >
-                            {b.buyerName}
-                          </span>
-                          <span className={b.isWinner ? "text-[#081D3F] font-bold shrink-0" : "text-[#47607E] shrink-0"}>
-                            ${b.bidUsd.toLocaleString()}
+                            {revealed ? `$${b.bidUsd.toLocaleString()}` : "—"}
                           </span>
                         </div>
-                        <div className="h-1.5 w-full rounded-full bg-[#DCEEFE] overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full bg-[#DFE9F1] overflow-hidden">
                           <motion.div
                             animate={{ width: `${pct}%` }}
                             transition={{ duration: 0.5 }}
                             className="h-full rounded-full"
-                            style={{ backgroundColor: b.isWinner ? "#10B981" : "#2563EB" }}
+                            style={{ backgroundColor: highlight ? "#119C76" : "#2563EB" }}
                           />
                         </div>
                       </div>
                     );
                   })}
                 </div>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-visible:translate-y-0 transition-transform duration-200 bg-[#081525] px-3.5 py-1.5 text-[10px] text-white">
+                  <span className="text-[#8FD8E4]">Now:</span>{" "}
+                  {recoveryReady
+                    ? `Best eligible: ${plan.winningBid.buyerName.split(" ").slice(0, 3).join(" ")}`
+                    : offersReceived
+                      ? "Comparing buyer offers"
+                      : workflowsActive
+                        ? "Negotiating with buyers (EN/AR)"
+                        : "Waiting for strategy"}
+                </div>
               </button>
 
               {/* CARD 03: CUSTOMS */}
               <button
+                type="button"
                 onClick={() => setDockTab((t) => (t === "docs" ? null : "docs"))}
-                className="flex-1 text-left glass-panel hover:border-[#06B6D4]/60 rounded-2xl p-3.5 flex flex-col justify-between gap-2 transition cursor-pointer"
+                aria-label="Open customs document details"
+                className="group flex-1 text-left glass-panel hover:border-[#08B4CB]/60 rounded-2xl p-3.5 flex flex-col justify-between gap-2 relative overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2563EB]"
               >
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 text-xs font-bold text-[#081D3F]">
-                    <FileCheck2 className="h-3.5 w-3.5 text-[#06B6D4]" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-xs font-bold text-[#081525] whitespace-nowrap">
+                    <FileCheck2 className="h-3.5 w-3.5 text-[#08B4CB] shrink-0" />
                     03 · Customs · Mirsal-2
                   </span>
-                  <span className="shrink-0 whitespace-nowrap rounded-full bg-[#ECFEFF] border border-[#A5F3FC] px-2 py-0.5 font-mono text-[9px] font-bold text-[#0891B2]">
-                    {replayStage >= 4 ? "VALIDATED" : "STAGING..."}
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-[#EAF7F9] border border-[#B9E3EA] px-2 py-0.5 font-mono text-[9px] font-bold text-[#0A7F90]">
+                    {allApproved ? "SUBMIT-READY · SIM" : customsDrafted ? "DRAFT READY · SIM" : workflowsActive ? "PREPARING…" : "STANDBY"}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5 font-mono text-[10px]">
                   {[
-                    { k: "HS", v: plan.container.hsCode.slice(0, 7), ready: replayStage >= 2 },
-                    { k: "Mode", v: grade === "GRADE_C" ? "Bio" : grade === "GRADE_B" ? "Process" : "Local", ready: replayStage >= 3 },
-                    { k: "Buyer", v: plan.winningBid.buyerName.split(" ").slice(0, 2).join(" "), ready: replayStage >= 3 },
-                    { k: "Slot", v: "Gate 4", ready: replayStage >= 4 },
+                    { k: "HS", v: plan.container.hsCode.slice(0, 7), ready: workflowsActive },
+                    { k: "Mode", v: grade === "GRADE_C" ? "Bio" : grade === "GRADE_B" ? "Process" : "Local", ready: offersReceived },
+                    { k: "Buyer", v: plan.winningBid.buyerName.split(" ").slice(0, 2).join(" "), ready: customsDrafted },
+                    { k: "Slot", v: "Gate 4", ready: customsDrafted },
                   ].map((item) => (
                     <div
                       key={item.k}
                       className={`rounded-lg border px-2 py-1 flex items-center justify-between gap-1 transition ${
                         item.ready
-                          ? "bg-[#F2F7FF] border-[#D5E6FB] text-[#081D3F]"
-                          : "bg-white border-[#E2EEFC] text-[#94A3B8]"
+                          ? "bg-[#F4F7FA] border-[#D6E1EA] text-[#081525]"
+                          : "bg-white border-[#E3EAF0] text-[#94A3B8]"
                       }`}
                     >
                       <span className="truncate">
-                        <span className="text-[#5A718C]">{item.k}:</span> {item.v}
+                        <span className="text-[#5A718C]">{item.k}:</span> {item.ready ? item.v : "…"}
                       </span>
                       <Check
                         className={`h-3 w-3 shrink-0 ${
-                          item.ready ? "text-[#10B981]" : "text-[#CBD5E1]"
+                          item.ready ? "text-[#119C76]" : "text-[#CBD5E1]"
                         }`}
                       />
                     </div>
                   ))}
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-[#DCEEFE] overflow-hidden">
+                <div className="h-1.5 w-full rounded-full bg-[#DFE9F1] overflow-hidden">
                   <motion.div
-                    animate={{ width: replayStage >= 4 ? "100%" : `${replayStage * 22}%` }}
+                    animate={{ width: customsDrafted ? "100%" : offersReceived ? "60%" : workflowsActive ? "30%" : "0%" }}
                     transition={{ duration: 0.45 }}
-                    className="h-full bg-[#06B6D4]"
+                    className="h-full bg-[#08B4CB]"
                   />
+                </div>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-visible:translate-y-0 transition-transform duration-200 bg-[#081525] px-3.5 py-1.5 text-[10px] text-white">
+                  <span className="text-[#8FD8E4]">Now:</span>{" "}
+                  {customsDrafted ? "Amendment drafted · open to inspect" : workflowsActive ? "Preparing customs amendment" : "Waiting for strategy"}
                 </div>
               </button>
             </div>
@@ -949,30 +1124,34 @@ export function AgentWorkspace() {
 
           {/* STRATEGIC DEEP OCEAN NAVY DUAL-KEY APPROVAL BAR (High-Contrast Anchor!) */}
           <div
-            className={`shrink-0 rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 transition-all duration-500 shadow-lg ${
+            className={`shrink-0 rounded-2xl border pl-10 sm:pl-4 pr-4 py-2.5 flex flex-wrap items-center justify-between gap-3 transition-all duration-500 shadow-lg ${
               allApproved
-                ? "bg-[#064E3B] border-[#10B981] text-white"
-                : "bg-[#081D3F] border-[#1E3A6D] text-white"
+                ? "bg-[#0B4A3A] border-[#119C76] text-white"
+                : "bg-[#081525] border-[#1C3550] text-white"
             }`}
           >
             <div className="flex flex-wrap items-center gap-2">
               <button
+                type="button"
+                disabled={!approvalsUnlocked}
                 onClick={() => setSafetyOk((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                className={`disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
                   safetyOk
-                    ? "border-[#10B981] bg-[#10B981]/20 text-[#A7F3D0]"
-                    : "border-white/20 bg-white/8 text-[#DCEEFE] hover:bg-white/15"
+                    ? "border-[#119C76] bg-[#119C76]/20 text-[#B5E0CF]"
+                    : "border-white/20 bg-white/8 text-[#DFE9F1] hover:bg-white/15"
                 }`}
               >
-                {safetyOk ? <Check className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5 text-[#06B6D4]" />}
+                {safetyOk ? <Check className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5 text-[#08B4CB]" />}
                 <span>{safetyConditionText}</span>
               </button>
 
               <button
+                type="button"
+                disabled={!approvalsUnlocked}
                 onClick={() => setOwnerApproved((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                className={`disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                   ownerApproved
-                    ? "bg-[#10B981] text-white"
+                    ? "bg-[#119C76] text-white"
                     : "bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-sm"
                 }`}
               >
@@ -981,11 +1160,13 @@ export function AgentWorkspace() {
               </button>
 
               <button
+                type="button"
+                disabled={!approvalsUnlocked}
                 onClick={() => setInsurerApproved((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                className={`disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                   insurerApproved
-                    ? "bg-[#10B981] text-white"
-                    : "bg-[#06B6D4] hover:bg-[#0891B2] text-[#081D3F] shadow-sm"
+                    ? "bg-[#119C76] text-white"
+                    : "bg-[#08B4CB] hover:bg-[#0891B2] text-[#081525] shadow-sm"
                 }`}
               >
                 {insurerApproved ? <Check className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
@@ -994,18 +1175,18 @@ export function AgentWorkspace() {
             </div>
 
             <div className="flex items-center gap-3 font-mono text-xs">
-              <span className="hidden sm:flex items-center gap-1.5 text-[#34D399] font-bold">
+              <span className="hidden sm:flex items-center gap-1.5 text-[#5CC9A4] font-bold">
                 <Leaf className="h-3.5 w-3.5" />
                 {plan.financials.co2eSavedTons}t CO₂e
               </span>
               {allApproved ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981] px-3 py-1 text-[10px] font-bold text-white">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#119C76] px-3 py-1 text-[10px] font-bold text-white">
                   <Truck className="h-3.5 w-3.5" />
                   CONFIRMED &amp; DISPATCHED (SIM) · {executedAt}
                 </span>
               ) : (
-                <span className="rounded-full border border-white/20 bg-white/8 px-3 py-1 text-[10px] text-[#DCEEFE]">
-                  DUAL-KEY · SIMULATED
+                <span className="rounded-full border border-white/20 bg-white/8 px-3 py-1 text-[10px] text-[#DFE9F1]">
+                  {approvalsUnlocked ? "AWAITING CLEARANCE + DUAL-KEY · SIM" : "AGENT RUNNING · APPROVALS LOCKED"}
                 </span>
               )}
             </div>
@@ -1021,7 +1202,7 @@ export function AgentWorkspace() {
               exit={{ width: 0, opacity: 0 }}
               transition={{ duration: 0.25 }}
               style={{ width: dockWidth }}
-              className="hidden lg:flex shrink-0 h-full bg-white border-l border-[#D5E6FB] flex-col relative shadow-[-8px_0_30px_rgba(8,29,63,0.06)]"
+              className="hidden lg:flex shrink-0 h-full bg-white border-l border-[#D6E1EA] flex-col relative shadow-[-8px_0_30px_rgba(8,29,63,0.06)]"
             >
               {/* Drag-to-Resize Handle */}
               <div
@@ -1032,14 +1213,14 @@ export function AgentWorkspace() {
                 title="Drag to resize panel"
                 className="absolute left-0 top-0 bottom-0 w-2 -translate-x-1 cursor-col-resize z-20 flex items-center justify-center group"
               >
-                <div className="h-10 w-1 rounded-full bg-[#C9E0FA] group-hover:bg-[#2563EB] transition flex items-center justify-center">
+                <div className="h-10 w-1 rounded-full bg-[#CBD8E3] group-hover:bg-[#2563EB] transition flex items-center justify-center">
                   <GripVertical className="h-3 w-3 text-[#2563EB] opacity-0 group-hover:opacity-100" />
                 </div>
               </div>
 
               {/* Panel Header */}
-              <div className="px-4 py-3 border-b border-[#D5E6FB] flex items-center justify-between gap-2 bg-[#F2F7FF]">
-                <div className="inline-flex rounded-xl bg-white border border-[#D5E6FB] p-0.5">
+              <div className="px-4 py-3 border-b border-[#D6E1EA] flex items-center justify-between gap-2 bg-[#F4F7FA]">
+                <div className="inline-flex rounded-xl bg-white border border-[#D6E1EA] p-0.5">
                   {(
                     [
                       { id: "whatsapp", label: "Negotiate" },
@@ -1054,7 +1235,7 @@ export function AgentWorkspace() {
                       className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
                         dockTab === tb.id
                           ? "bg-[#2563EB] text-white"
-                          : "text-[#47607E] hover:text-[#081D3F]"
+                          : "text-[#47607E] hover:text-[#081525]"
                       }`}
                     >
                       {tb.label}
@@ -1063,7 +1244,7 @@ export function AgentWorkspace() {
                 </div>
                 <button
                   onClick={() => setDockTab(null)}
-                  className="rounded-lg p-1 text-[#5A718C] hover:text-[#081D3F] cursor-pointer"
+                  className="rounded-lg p-1 text-[#5A718C] hover:text-[#081525] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1071,7 +1252,19 @@ export function AgentWorkspace() {
 
               {/* Panel Body */}
               <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col">
-                {dockTab === "whatsapp" && (
+                {dockTab === "whatsapp" && !offersReceived && (
+                  <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-5 space-y-3">
+                    <div className="text-xs font-bold text-[#081525]">
+                      {workflowsActive ? "Agent is contacting buyers (EN/AR)…" : "Negotiation starts after strategy selection"}
+                    </div>
+                    <div className="space-y-2">
+                      <div className="h-8 w-3/4 rounded-xl bg-[#DFE9F1] animate-pulse" />
+                      <div className="h-8 w-2/3 ml-auto rounded-xl bg-[#DFE9F1] animate-pulse" />
+                    </div>
+                  </div>
+                )}
+
+                {dockTab === "whatsapp" && offersReceived && (
                   <WhatsAppNegotiationPane
                     messages={whatsappThread}
                     safetyGrade={grade}
@@ -1092,9 +1285,9 @@ export function AgentWorkspace() {
                       rescueExecuted={allApproved}
                       buyerName={plan.winningBid.buyerName}
                     />
-                    <div className="rounded-2xl bg-[#F2F7FF] border border-[#D5E6FB] p-4 space-y-4">
+                    <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-4 space-y-4">
                       <ThermalChart spec={plan.container.spec} readings={plan.container.readings} />
-                      <div className="pt-3 border-t border-[#D5E6FB] space-y-3">
+                      <div className="pt-3 border-t border-[#D6E1EA] space-y-3">
                         <div>
                           <div className="flex justify-between text-xs mb-1.5">
                             <span className="text-[#47607E] font-medium flex items-center gap-1.5">
@@ -1116,7 +1309,7 @@ export function AgentWorkspace() {
                         <div>
                           <div className="flex justify-between text-xs mb-1.5">
                             <span className="text-[#47607E] font-medium flex items-center gap-1.5">
-                              <Flame className="h-3.5 w-3.5 text-[#F59E0B]" />
+                              <Flame className="h-3.5 w-3.5 text-[#E5A32B]" />
                               Temp Spike
                             </span>
                             <span className="font-mono font-bold text-[#B45309]">+{tempSpikeC}°C</span>
@@ -1136,15 +1329,28 @@ export function AgentWorkspace() {
                   </div>
                 )}
 
-                {dockTab === "docs" && (
+                {dockTab === "docs" && !docsGenerated && (
+                  <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-5 space-y-3">
+                    <div className="text-xs font-bold text-[#081525]">
+                      {workflowsActive ? "Agent is extracting documents…" : "Documents not generated yet"}
+                    </div>
+                    <div className="space-y-2">
+                      <div className="h-2 w-4/5 rounded bg-[#DFE9F1] animate-pulse" />
+                      <div className="h-2 w-3/5 rounded bg-[#DFE9F1] animate-pulse" />
+                      <div className="h-2 w-2/3 rounded bg-[#DFE9F1] animate-pulse" />
+                    </div>
+                  </div>
+                )}
+
+                {dockTab === "docs" && docsGenerated && (
                   <div className="space-y-4">
-                    <div className="rounded-2xl bg-[#F2F7FF] border border-[#D5E6FB] p-4 space-y-2.5">
+                    <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-4 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#081D3F]">Sue &amp; Labor (Simulated)</span>
+                        <span className="text-xs font-bold text-[#081525]">Sue &amp; Labor Notice · Draft (Simulated)</span>
                         <div className="flex gap-1.5">
                           <button
                             onClick={() => copyDoc("sue", plan.sueAndLaborNotice)}
-                            className="rounded-lg border border-[#D5E6FB] bg-white px-2 py-1 text-[10px] font-semibold text-[#081D3F] flex items-center gap-1 cursor-pointer"
+                            className="rounded-lg border border-[#D6E1EA] bg-white px-2 py-1 text-[10px] font-semibold text-[#081525] flex items-center gap-1 cursor-pointer"
                           >
                             <Copy className="h-3 w-3" />
                             {copiedDoc === "sue" ? "Copied" : "Copy"}
@@ -1158,14 +1364,14 @@ export function AgentWorkspace() {
                           </button>
                         </div>
                       </div>
-                      <pre className="whitespace-pre-wrap font-mono text-[10.5px] bg-white border border-[#D5E6FB] rounded-xl p-3 text-[#1E3A5F] leading-relaxed">
+                      <pre className="whitespace-pre-wrap font-mono text-[10.5px] bg-white border border-[#D6E1EA] rounded-xl p-3 text-[#1E3A5F] leading-relaxed">
                         {plan.sueAndLaborNotice}
                       </pre>
                     </div>
 
-                    <div className="rounded-2xl bg-[#F2F7FF] border border-[#D5E6FB] p-4 space-y-2.5">
+                    <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-4 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#081D3F]">Mirsal-2 JSON (Simulated)</span>
+                        <span className="text-xs font-bold text-[#081525]">{customsDrafted ? "Mirsal-2 Amendment · Draft (Simulated)" : "Mirsal-2 Amendment · Preparing…"}</span>
                         <button
                           onClick={() =>
                             downloadFile(
@@ -1174,13 +1380,13 @@ export function AgentWorkspace() {
                               "application/json"
                             )
                           }
-                          className="rounded-lg bg-[#081D3F] px-2.5 py-1 text-[10px] font-bold text-white flex items-center gap-1 cursor-pointer"
+                          className="rounded-lg bg-[#081525] px-2.5 py-1 text-[10px] font-bold text-white flex items-center gap-1 cursor-pointer"
                         >
                           <Download className="h-3 w-3" />
                           .json
                         </button>
                       </div>
-                      <pre className="font-mono text-[10.5px] bg-white border border-[#D5E6FB] rounded-xl p-3 text-[#1E3A5F] overflow-x-auto">
+                      <pre className="font-mono text-[10.5px] bg-white border border-[#D6E1EA] rounded-xl p-3 text-[#1E3A5F] overflow-x-auto">
                         {JSON.stringify(plan.mirsal2AmendmentPacket, null, 2)}
                       </pre>
                     </div>
@@ -1199,7 +1405,7 @@ export function AgentWorkspace() {
                                 className="max-w-[88%] rounded-xl rounded-tr-sm bg-[#2563EB] px-3 py-2 text-xs text-white shadow-2xs"
                               >
                                 {turn.attachedFile && (
-                                  <div className="mb-1 font-mono text-[10px] text-[#DCEEFE]">
+                                  <div className="mb-1 font-mono text-[10px] text-[#DFE9F1]">
                                     CSV: {turn.attachedFile}
                                   </div>
                                 )}
@@ -1216,13 +1422,13 @@ export function AgentWorkspace() {
                                       className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-[10.5px] ${
                                         act.status === "blocked"
                                           ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
-                                          : "border-[#D5E6FB] bg-[#F2F7FF] text-[#47607E]"
+                                          : "border-[#D6E1EA] bg-[#F4F7FA] text-[#47607E]"
                                       }`}
                                     >
                                       {act.status === "blocked" ? (
                                         <ShieldAlert className="h-3.5 w-3.5 text-[#EF4444] shrink-0 mt-0.5" />
                                       ) : (
-                                        <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981] shrink-0 mt-0.5" />
+                                        <CheckCircle2 className="h-3.5 w-3.5 text-[#119C76] shrink-0 mt-0.5" />
                                       )}
                                       <span>{act.label}</span>
                                     </div>
@@ -1243,12 +1449,12 @@ export function AgentWorkspace() {
                       <div ref={chatEndRef} />
                     </div>
 
-                    <div className="pt-3 mt-3 border-t border-[#D5E6FB] space-y-2">
+                    <div className="pt-3 mt-3 border-t border-[#D6E1EA] space-y-2">
                       <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                         {grade !== "GRADE_C" && (
                           <button
                             onClick={() => sendMessage("Counter-offer the top buyer for 7% higher")}
-                            className="shrink-0 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1 font-mono text-[10px] font-bold text-[#059669] cursor-pointer"
+                            className="shrink-0 rounded-lg border border-[#B5E0CF] bg-[#EAF6F1] px-2.5 py-1 font-mono text-[10px] font-bold text-[#0E7F60] cursor-pointer"
                           >
                             Counter +7%
                           </button>
@@ -1261,7 +1467,7 @@ export function AgentWorkspace() {
                         </button>
                       </div>
 
-                      <div className="flex items-center gap-2 rounded-xl border border-[#C9E0FA] bg-[#F2F7FF] px-3 py-2 focus-within:border-[#2563EB] focus-within:bg-white transition">
+                      <div className="flex items-center gap-2 rounded-xl border border-[#CBD8E3] bg-[#F4F7FA] px-3 py-2 focus-within:border-[#2563EB] focus-within:bg-white transition">
                         <input
                           ref={fileInputRef}
                           type="file"
@@ -1287,7 +1493,7 @@ export function AgentWorkspace() {
                             }
                           }}
                           placeholder={pendingCsvName ? `CSV: ${pendingCsvName}` : "Message agent (EN / AR)..."}
-                          className="flex-1 bg-transparent text-xs text-[#081D3F] placeholder:text-[#64748B] focus:outline-none"
+                          className="flex-1 bg-transparent text-xs text-[#081525] placeholder:text-[#64748B] focus:outline-none"
                         />
                         <button
                           onClick={() => sendMessage(input)}
@@ -1313,7 +1519,7 @@ export function AgentWorkspace() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#081D3F]/45 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#081525]/45 backdrop-blur-xs flex items-center justify-center p-4"
             onClick={() => setSettingsOpen(false)}
           >
             <motion.div
@@ -1321,16 +1527,16 @@ export function AgentWorkspace() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl bg-white border border-[#D5E6FB] p-6 space-y-5 shadow-2xl"
+              className="w-full max-w-md rounded-2xl bg-white border border-[#D6E1EA] p-6 space-y-5 shadow-2xl"
             >
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-bold text-[#081D3F]">
+                <div className="flex items-center gap-2 text-sm font-bold text-[#081525]">
                   <KeyRound className="h-4 w-4 text-[#2563EB]" />
                   <span>Agent Settings &amp; Integrations</span>
                 </div>
                 <button
                   onClick={() => setSettingsOpen(false)}
-                  className="text-[#5A718C] hover:text-[#081D3F] cursor-pointer"
+                  className="text-[#5A718C] hover:text-[#081525] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1345,24 +1551,24 @@ export function AgentWorkspace() {
                   value={geminiApiKey}
                   onChange={(e) => setGeminiApiKey(e.target.value)}
                   placeholder="AIza..."
-                  className="w-full rounded-xl bg-[#F2F7FF] border border-[#D5E6FB] px-3.5 py-2.5 text-xs text-[#081D3F] focus:outline-none focus:border-[#2563EB]"
+                  className="w-full rounded-xl bg-[#F4F7FA] border border-[#D6E1EA] px-3.5 py-2.5 text-xs text-[#081525] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
 
-              <div className="rounded-xl bg-[#F2F7FF] border border-[#D5E6FB] p-3.5 space-y-1.5 font-mono text-[11px]">
+              <div className="rounded-xl bg-[#F4F7FA] border border-[#D6E1EA] p-3.5 space-y-1.5 font-mono text-[11px]">
                 <div className="flex justify-between">
                   <span className="text-[#47607E]">Q10 Decay &amp; HACCP Math</span>
-                  <span className="text-[#10B981] font-bold">REAL ENGINE</span>
+                  <span className="text-[#119C76] font-bold">REAL ENGINE</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[#47607E]">Gemini Reasoning</span>
-                  <span className={geminiApiKey ? "text-[#10B981] font-bold" : "text-[#F59E0B] font-bold"}>
+                  <span className={geminiApiKey ? "text-[#119C76] font-bold" : "text-[#E5A32B] font-bold"}>
                     {geminiApiKey ? "LIVE CONNECTED" : "SIMULATED FALLBACK"}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[#47607E]">WhatsApp / Mirsal-2 / Insurer</span>
-                  <span className="text-[#F59E0B] font-bold">SIMULATED DEMO</span>
+                  <span className="text-[#E5A32B] font-bold">SIMULATED DEMO</span>
                 </div>
               </div>
 
