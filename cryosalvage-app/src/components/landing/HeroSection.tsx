@@ -37,7 +37,7 @@ export function HeroSection({ lang, telemetry }: Props) {
     <section
       ref={sectionRef}
       id="overview"
-      className="relative min-h-screen flex flex-col justify-center pt-28 pb-16 sm:pt-28 sm:pb-20 overflow-hidden bg-[#081525]"
+      className="relative min-h-screen flex flex-col justify-center pt-24 pb-12 sm:pt-28 sm:pb-20 overflow-hidden bg-[#081525]"
     >
       {/* Tasteful blue-hour port depth (calm, refined, never competes with the 3D container) */}
       <motion.div
@@ -85,7 +85,7 @@ export function HeroSection({ lang, telemetry }: Props) {
             {lang === "ar" ? "رصد · قرار · تنسيق · إنقاذ" : "DETECT · DECIDE · COORDINATE · RESCUE"}
           </div>
 
-          <h1 className="font-display text-[40px] sm:text-5xl lg:text-[58px] font-bold leading-[1.04] tracking-[-0.032em] text-[#F4F7FA]">
+          <h1 className="font-display text-[34px] sm:text-5xl lg:text-[58px] font-bold leading-[1.06] tracking-[-0.032em] text-[#F4F7FA]">
             {lang === "ar" ? (
               <>
                 وكيل ذكي واحد.
@@ -174,7 +174,7 @@ export function HeroSection({ lang, telemetry }: Props) {
               zoomLevel={0.92}
               interactive={true}
               resetSignal={resetCount}
-              className="w-full h-[360px] sm:h-[460px] lg:h-[500px]"
+              className="w-full h-[290px] sm:h-[440px] lg:h-[500px]"
             />
           </div>
 
@@ -223,7 +223,7 @@ export function HeroSection({ lang, telemetry }: Props) {
       <a
         href="#mission-control"
         aria-label="Scroll to Agent Mission Control"
-        className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 rounded-full bg-[#081525]/80 border border-[#08B4CB]/30 p-1.5 text-[#08B4CB] hover:bg-[#08B4CB]/15 hover:translate-y-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08B4CB]/80"
+        className="hidden sm:inline-flex absolute bottom-4 left-1/2 -translate-x-1/2 z-20 rounded-full bg-[#081525]/80 border border-[#08B4CB]/30 p-1.5 text-[#08B4CB] hover:bg-[#08B4CB]/15 hover:translate-y-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08B4CB]/80"
       >
         <ChevronDown className="h-4 w-4" />
       </a>

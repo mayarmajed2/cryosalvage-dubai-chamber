@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, useScroll, useSpring } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { CryoSalvageLogo } from "./CryoSalvageLogo";
 import { Lang } from "@/lib/i18n";
 
@@ -16,6 +16,7 @@ type SectionId = "overview" | "mission-control" | "impact";
 
 export function Navbar({ lang, onToggleLang }: Props) {
   const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>("overview");
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
@@ -120,13 +121,48 @@ export function Navbar({ lang, onToggleLang }: Props) {
 
           <Link
             href="/demo"
-            className="group inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#08B4CB] to-[#2563EB] px-3.5 sm:px-4 py-2 text-xs font-bold tracking-[0.01em] text-[#081525] shadow-[inset_0_1px_0_rgba(244,247,250,0.32),0_4px_18px_rgba(8,180,203,0.24)] hover:shadow-[inset_0_1px_0_rgba(244,247,250,0.42),0_6px_24px_rgba(8,180,203,0.38)] hover:-translate-y-px transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08B4CB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#081525]"
+            className="group inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#08B4CB] to-[#2563EB] px-3 sm:px-4 py-2 text-[11px] sm:text-xs font-bold tracking-[0.01em] text-[#081525] shadow-[inset_0_1px_0_rgba(244,247,250,0.32),0_4px_18px_rgba(8,180,203,0.24)] hover:shadow-[inset_0_1px_0_rgba(244,247,250,0.42),0_6px_24px_rgba(8,180,203,0.38)] hover:-translate-y-px transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08B4CB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#081525]"
           >
-            <span>{lang === "ar" ? "تشغيل العرض" : "Launch Demo"}</span>
+            <span>{lang === "ar" ? "الديمو" : "Demo"}</span>
+            <span className="hidden sm:inline">{lang === "ar" ? " الحي" : " Console"}</span>
             <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </Link>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label="Toggle mobile menu"
+            aria-expanded={mobileMenuOpen}
+            className="md:hidden inline-flex items-center justify-center rounded-lg border border-[#F4F7FA]/15 bg-[#F4F7FA]/[0.05] p-1.5 text-[#F4F7FA] cursor-pointer"
+          >
+            {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
         </div>
       </nav>
+
+      {/* Compact Mobile Dropdown Navigation */}
+      {mobileMenuOpen && (
+        <div className="pointer-events-auto md:hidden max-w-6xl mx-auto mt-2 rounded-2xl bg-[#081525]/96 backdrop-blur-xl border border-[#08B4CB]/25 px-4 py-3 flex flex-col gap-1.5 shadow-xl">
+          {[
+            { id: "overview" as const, en: "Overview", ar: "الرئيسية" },
+            { id: "mission-control" as const, en: "Live Agent", ar: "الوكيل الحي" },
+            { id: "impact" as const, en: "Impact", ar: "الأثر" },
+          ].map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              onClick={() => setMobileMenuOpen(false)}
+              className={`rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                activeSection === item.id
+                  ? "bg-[#08B4CB]/15 text-[#08B4CB] font-semibold"
+                  : "text-[#DFE9F1]/85 hover:bg-white/5"
+              }`}
+            >
+              {lang === "ar" ? item.ar : item.en}
+            </a>
+          ))}
+        </div>
+      )}
     </header>
   );
 }

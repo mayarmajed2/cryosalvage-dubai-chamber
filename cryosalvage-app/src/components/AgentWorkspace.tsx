@@ -612,9 +612,9 @@ export function AgentWorkspace() {
   const critLineY = 36 - (plan.container.spec.criticalBreachTempC / Math.max(1, maxT)) * 30;
 
   return (
-    <div className="relative h-screen flex flex-col text-[#F4F7FA] overflow-hidden" style={{ background: "radial-gradient(ellipse 65% 55% at 24% 48%, rgba(8,180,203,0.12) 0%, rgba(6,17,31,0) 68%), radial-gradient(ellipse 55% 48% at 84% 16%, rgba(37,99,235,0.12) 0%, rgba(6,17,31,0) 64%), linear-gradient(180deg, #06101D 0%, #081525 55%, #06101D 100%)" }}>
+    <div className="relative min-h-screen lg:h-screen flex flex-col text-[#F4F7FA] lg:overflow-hidden" style={{ background: "radial-gradient(ellipse 65% 55% at 24% 48%, rgba(8,180,203,0.12) 0%, rgba(6,17,31,0) 68%), radial-gradient(ellipse 55% 48% at 84% 16%, rgba(37,99,235,0.12) 0%, rgba(6,17,31,0) 64%), linear-gradient(180deg, #06101D 0%, #081525 55%, #06101D 100%)" }}>
       {/* RICH OCEAN NAVY TOP NAVIGATION BAR */}
-      <header className="relative z-20 h-14 shrink-0 bg-[#081525] text-white border-b border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3 shadow-md">
+      <header className="sticky top-0 lg:relative z-30 h-14 shrink-0 bg-[#081525]/95 backdrop-blur-md text-white border-b border-white/10 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 shadow-md">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/"
@@ -682,9 +682,37 @@ export function AgentWorkspace() {
         </div>
       </header>
 
-      {/* BODY: LUMINOUS ICE-WHITE WORKSPACE + DOCKED RESIZABLE SIDE PANEL */}
-      <div className="relative z-10 flex-1 min-h-0 flex overflow-hidden">
-        <main className="flex-1 min-w-0 flex flex-col justify-between p-4 gap-3 overflow-y-auto lg:overflow-hidden">
+      {/* MOBILE / TABLET CONTAINER SWITCHER BAR */}
+      <div className="lg:hidden shrink-0 bg-[#081525]/90 border-b border-white/10 px-3 py-2 flex items-center gap-2 overflow-x-auto">
+        {JEBEL_ALI_CONTAINERS.map((c) => {
+          const active = c.id === selectedId;
+          const dot =
+            c.id === "jebel-ali-salmon"
+              ? "#EF4444"
+              : c.id === "jebel-ali-citrus"
+                ? "#E5A32B"
+                : "#119C76";
+          return (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => loadScenario(c.id)}
+              className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-semibold transition cursor-pointer ${
+                active
+                  ? "bg-[#2563EB] border-[#60A5FA] text-white shadow-xs"
+                  : "bg-white/5 border-white/10 text-[#DFE9F1]/80"
+              }`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: dot }} />
+              {c.containerNo}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* BODY: WORKSPACE + DOCKED/MOBILE SIDE PANEL */}
+      <div className="relative z-10 flex-1 min-h-0 flex lg:overflow-hidden">
+        <main className="flex-1 min-w-0 flex flex-col justify-between p-3 sm:p-4 gap-3 lg:overflow-hidden">
           {/* TOP KPI STRIP (Clean White Cards + Vivid Semantic Accents) */}
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 shrink-0">
             <div className="demo-card rounded-2xl px-4 py-2.5 flex items-center justify-between">
@@ -797,7 +825,7 @@ export function AgentWorkspace() {
 
                 <div className="flex items-center gap-1.5">
                   {/* Thermal Sensor Inspection Controls */}
-                  <div className="hidden sm:inline-flex items-center rounded-lg border border-white/15 bg-[#0C1E35] p-0.5">
+                  <div className="inline-flex items-center rounded-lg border border-white/15 bg-[#0C1E35] p-0.5">
                     {[
                       { id: 0, label: "S1", zone: "Evap Supply", offset: -0.6 },
                       { id: 1, label: "S2", zone: "Core Pallet", offset: 0.0 },
@@ -900,7 +928,7 @@ export function AgentWorkspace() {
                 </div>
 
                 {/* Live Interactive What-If Sliders right on main stage */}
-                <div className="flex-1 min-w-[210px] grid grid-cols-2 gap-3 px-1">
+                <div className="flex-1 min-w-[200px] grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 px-0.5">
                   <label className="space-y-1 block">
                     <div className="flex items-center justify-between text-[11px] font-sans">
                       <span className="text-[#94B2D1]">Port Delay</span>
@@ -1322,16 +1350,16 @@ export function AgentWorkspace() {
           </div>
         </main>
 
-        {/* DOCKED, RESIZABLE WHITE/ICE SIDE PANEL ON DESKTOP */}
+        {/* DOCKED SIDE PANEL ON DESKTOP + FULL-HEIGHT MOBILE DRAWER ON PHONES/TABLETS */}
         <AnimatePresence>
           {dockTab && (
             <motion.aside
-              initial={{ width: 0, opacity: 0 }}
-              animate={{ width: dockWidth, opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              style={{ width: dockWidth }}
-              className="hidden lg:flex shrink-0 h-full bg-[#09182C]/96 backdrop-blur-xl border-l border-[#08B4CB]/22 flex-col relative shadow-[-12px_0_40px_rgba(0,0,0,0.48)]"
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 24 }}
+              transition={{ duration: 0.22 }}
+              style={{ "--dock-w": `${dockWidth}px` } as React.CSSProperties}
+              className="fixed inset-0 z-50 flex flex-col w-full lg:static lg:inset-auto lg:z-auto lg:w-[var(--dock-w)] shrink-0 h-full bg-[#09182C]/98 lg:bg-[#09182C]/96 backdrop-blur-xl lg:border-l border-[#08B4CB]/22 shadow-[-12px_0_40px_rgba(0,0,0,0.48)]"
             >
               {/* Drag-to-Resize Handle */}
               <div
