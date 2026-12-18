@@ -22,7 +22,7 @@ export function SceneOneCargoAtRisk({ lang }: Props) {
         animate={{ scale: [1.02, 1.06, 1.02] }}
         transition={{ duration: 32, repeat: Infinity, ease: "easeInOut" }}
         className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: "url('/preview-hero-daylight.jpg')" }}
+        style={{ backgroundImage: `url('${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/preview-hero-daylight.jpg')` }}
       />
 
       {/* Restrained Left-Only Atmospheric Scrim (Preserves Natural Sunlit Ocean & Reefers on Right) */}

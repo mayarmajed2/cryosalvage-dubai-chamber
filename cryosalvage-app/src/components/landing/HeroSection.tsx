@@ -45,7 +45,7 @@ export function HeroSection({ lang, telemetry }: Props) {
         style={{
           y: bgY,
           scale: bgScale,
-          backgroundImage: "url('/hero-port.jpg')",
+          backgroundImage: `url('${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/hero-port.jpg')`,
         }}
         className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-95"
       />

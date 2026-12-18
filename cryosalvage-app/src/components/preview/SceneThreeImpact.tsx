@@ -81,7 +81,7 @@ export function SceneThreeImpact({ lang, onToggleLang }: Props) {
           animate={{ scale: [1.02, 1.06, 1.02] }}
           transition={{ duration: 30, repeat: Infinity, ease: "easeInOut" }}
           className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: "url('/jebel-ali-aerial.jpg')" }}
+          style={{ backgroundImage: `url('${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/jebel-ali-aerial.jpg')` }}
         />
 
         {/* Restrained Editorial Scrim fading seamlessly into Ocean Navy CTA below */}

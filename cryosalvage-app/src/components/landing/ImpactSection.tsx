@@ -71,7 +71,7 @@ export function ImpactSection({ lang }: Props) {
         animate={{ scale: [1.02, 1.05, 1.02] }}
         transition={{ duration: 30, repeat: Infinity, ease: "easeInOut" }}
         className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: "url('/jebel-ali-aerial.jpg')" }}
+        style={{ backgroundImage: `url('${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/jebel-ali-aerial.jpg')` }}
       />
 
       {/* Localized Contrast Scrims Preserving Natural Sea & Golden-Hour Port Tones */}

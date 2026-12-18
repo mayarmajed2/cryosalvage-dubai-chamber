@@ -265,7 +265,8 @@ export function AgentWorkspace() {
     startReplaySequence();
 
     try {
-      const res = await fetch("/api/agent", {
+      const apiBase = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+      const res = await fetch(`${apiBase}/api/agent`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -274,6 +275,7 @@ export function AgentWorkspace() {
           geminiApiKey: geminiApiKey || undefined,
         }),
       });
+      if (!res.ok) throw new Error("Static fallback");
       const data: AgentApiResponse = await res.json();
       setPlan(data.plan);
       setWhatsappThread(data.whatsappThread);
@@ -289,7 +291,38 @@ export function AgentWorkspace() {
         },
       ]);
     } catch {
-      setPlan(runAutonomousRescueOrchestrator(c));
+      const fallbackPlan = runAutonomousRescueOrchestrator(c);
+      setPlan(fallbackPlan);
+      setWhatsappThread([
+        {
+          id: `wa-sys-${c.id}`,
+          sender: "CryoSalvage AI",
+          role: "agent",
+          time: "09:14",
+          text: `Automated distress alert dispatched for ${c.containerNo} (${c.spec.weightTons} MT ${c.spec.commodity}). Safety grade: ${fallbackPlan.spoilage.safetyGrade}.`,
+        },
+        ...fallbackPlan.bids.map((b, i) => ({
+          id: `wa-bid-${b.id}`,
+          sender: b.buyerName,
+          role: "buyer" as const,
+          time: `09:${16 + i * 2}`,
+          text: `${b.messageSnippet} — Offer: $${b.bidUsd.toLocaleString()} (Pickup ETA: ${b.pickupEtaHours}h).`,
+          bidUsd: b.bidUsd,
+        })),
+      ]);
+      setTurns([
+        {
+          id: `init-local-${Date.now()}`,
+          role: "agent",
+          text: `I triaged **${c.containerNo}** (${c.spec.commodity}) at **${c.terminal}**.\n\n- **Q10 & HACCP Verdict:** **${fallbackPlan.spoilage.remainingUsefulLifeHours}h** remaining shelf life (**${fallbackPlan.spoilage.safetyGrade}**).\n- **Top Eligible Offer:** **$${fallbackPlan.financials.salvageRecoveredUsd.toLocaleString()}** from **${fallbackPlan.winningBid.buyerName}**.\n- **Filings Prepared:** Drafted Clause 16 *Sue & Labor* notice and *Mirsal-2* amendment (Simulated).`,
+          activities: [
+            { label: `Q10 shelf-life & HACCP check — ${fallbackPlan.spoilage.safetyGrade}`, status: "completed" },
+            { label: `Clause 16 policy review — ${c.policyNumber}`, status: "completed" },
+            { label: `Local buyer outreach — Top bid $${fallbackPlan.financials.salvageRecoveredUsd.toLocaleString()}`, status: "completed" },
+            { label: `Mirsal-2 customs staged — Gate 4`, status: "completed" },
+          ],
+        },
+      ]);
     } finally {
       setIsBusy(false);
     }
@@ -329,7 +362,8 @@ export function AgentWorkspace() {
     setIsBusy(true);
 
     try {
-      const res = await fetch("/api/agent", {
+      const apiBase = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+      const res = await fetch(`${apiBase}/api/agent`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -341,6 +375,7 @@ export function AgentWorkspace() {
           geminiApiKey: geminiApiKey || undefined,
         }),
       });
+      if (!res.ok) throw new Error("Static fallback");
       const data: AgentApiResponse = await res.json();
       setPlan(data.plan);
       setSelectedId(data.plan.container.id);
@@ -369,8 +404,70 @@ export function AgentWorkspace() {
       ]);
       setPendingCsv("");
       setPendingCsvName("");
-    } catch (e) {
-      console.error(e);
+    } catch {
+      // Seamless client-side fallback on static hosts (GitHub Pages)
+      const numMatch = trimmed.match(/(\d[\d,]*)/);
+      const isCounter = /counter|offer|%|عرض|سعر/i.test(trimmed);
+      if (isCounter) {
+        const bump = Math.round(plan.winningBid.bidUsd * 1.07);
+        const updatedPlan: RescuePlan = {
+          ...plan,
+          winningBid: { ...plan.winningBid, bidUsd: bump },
+          financials: { ...plan.financials, salvageRecoveredUsd: bump },
+          bids: plan.bids.map((b) => (b.isWinner ? { ...b, bidUsd: bump } : b)),
+        };
+        setPlan(updatedPlan);
+        setWhatsappThread((prev) => [
+          ...prev,
+          {
+            id: `wa-c-${Date.now()}`,
+            sender: "CryoSalvage AI",
+            role: "agent",
+            time: "Now",
+            text: `Counter-offer sent to ${plan.winningBid.buyerName}: $${bump.toLocaleString()} (Simulated).`,
+          },
+          {
+            id: `wa-a-${Date.now() + 1}`,
+            sender: plan.winningBid.buyerName,
+            role: "buyer",
+            time: "Now",
+            text: `Accepted conditional counter-offer at $${bump.toLocaleString()} pending Dual-Key approval.`,
+            bidUsd: bump,
+          },
+        ]);
+        setTurns((prev) => [
+          ...prev,
+          {
+            id: `a-local-${Date.now()}`,
+            role: "agent",
+            text: `Counter-offer negotiated in browser simulation: **${plan.winningBid.buyerName}** raised their conditional offer to **$${bump.toLocaleString()}** (+7%).`,
+          },
+        ]);
+      } else if (numMatch) {
+        const hrs = Math.min(160, Math.max(12, parseInt(numMatch[1].replace(/,/g, ""), 10)));
+        const updated = runAutonomousRescueOrchestrator(plan.container, hrs);
+        setPlan(updated);
+        setLiveDelay(hrs);
+        setTurns((prev) => [
+          ...prev,
+          {
+            id: `a-local-${Date.now()}`,
+            role: "agent",
+            text: `Re-simulated **${plan.container.containerNo}** with **${hrs}h** delay: Remaining shelf life is **${updated.spoilage.remainingUsefulLifeHours}h** (**${updated.spoilage.safetyGrade}**), projected recovery **$${updated.financials.salvageRecoveredUsd.toLocaleString()}**.`,
+          },
+        ]);
+      } else {
+        setTurns((prev) => [
+          ...prev,
+          {
+            id: `a-local-${Date.now()}`,
+            role: "agent",
+            text: `Running in client-side simulation mode for **${plan.container.containerNo}**. Try *"Counter +7%"* or *"96h delay"* to see live Q10 recalculation.`,
+          },
+        ]);
+      }
+      setPendingCsv("");
+      setPendingCsvName("");
     } finally {
       setIsBusy(false);
     }
