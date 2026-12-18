@@ -1,5 +1,5 @@
-import { AgentWorkspace } from "@/components/AgentWorkspace";
+import { CryoSalvageLanding } from "@/components/landing/CryoSalvageLanding";
 
 export default function Home() {
-  return <AgentWorkspace />;
+  return <CryoSalvageLanding />;
 }

@@ -2,37 +2,62 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
 import {
-  Anchor,
+  ArrowLeft,
   ArrowUp,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
+  Cpu,
   Download,
+  Eye,
+  FileCheck2,
   FileText,
   Flame,
+  GripVertical,
   KeyRound,
+  Layers,
+  Leaf,
   Loader2,
   Lock,
   MapPin,
   MessageSquare,
+  Package,
   Paperclip,
+  RotateCcw,
+  Scan,
+  Settings,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Thermometer,
   Truck,
+  Wallet,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { AgentApiResponse, WhatsAppMessage } from "@/app/api/agent/route";
+import { JEBEL_ALI_CONTAINERS } from "@/lib/mockContainers";
 import { RescuePlan, runAutonomousRescueOrchestrator } from "@/lib/agentOrchestrator";
+import { CryoSalvageLogo } from "./landing/CryoSalvageLogo";
+import {
+  ThreeReeferContainer,
+  ContainerVisualState,
+  TwinViewMode,
+  TwinCargoKind,
+} from "./landing/ThreeReeferContainer";
 import { ThermalChart } from "./ThermalChart";
 import { WhatsAppNegotiationPane } from "./WhatsAppNegotiationPane";
 
 const DubaiPortMap = dynamic(() => import("./DubaiPortMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-[270px] rounded-xl border border-[#CBD5E1] bg-[#E0F2FE]/40 flex items-center justify-center text-xs text-[#0369A1]">
-      Loading live Jebel Ali — Al Aweer map...
+    <div className="w-full h-[250px] rounded-xl border border-[#D6E1EA] bg-[#DFE9F1] flex items-center justify-center font-mono text-xs text-[#2563EB]">
+      Loading Jebel Ali — Al Aweer map...
     </div>
   ),
 });
@@ -41,51 +66,97 @@ interface ChatTurn {
   id: string;
   role: "user" | "agent";
   text: string;
-  toolCalls?: { name: string; status: "done" | "blocked"; detail: string }[];
+  activities?: { label: string; status: "done" | "blocked" }[];
   attachedFile?: string;
 }
 
-const QUICK_MISSIONS = [
-  {
-    label: "Avocados 48h Hold",
-    badge: "Grade A · Rescue",
-    accent: "border-l-4 border-l-[#059669] hover:border-[#059669] bg-gradient-to-r from-[#ECFDF5]/60 to-white",
-    badgeCls: "bg-[#D1FAE5] text-[#065F46]",
-    prompt:
-      "Container MSKU-948271-0 (20 tons of avocados & berries) just hit a 48h customs hold at Jebel Ali Terminal 2. Run Q10 triage, negotiate with Al Aweer buyers, and prepare the insurer notice.",
-  },
-  {
-    label: "Egypt Citrus Drift",
-    badge: "Grade B · Processing",
-    accent: "border-l-4 border-l-[#D97706] hover:border-[#D97706] bg-gradient-to-r from-[#FFFBEB]/70 to-white",
-    badgeCls: "bg-[#FEF3C7] text-[#92400E]",
-    prompt:
-      "Triage container CMAU-771042-3 (Valencia oranges & mangoes from Alexandria) with a compressor fan glitch at Jebel Ali Terminal 1.",
-  },
-  {
-    label: "Salmon Power Failure",
-    badge: "Grade C · Hard Block",
-    accent: "border-l-4 border-l-[#DC2626] hover:border-[#DC2626] bg-gradient-to-r from-[#FEF2F2]/70 to-white",
-    badgeCls: "bg-[#FEE2E2] text-[#991B1B]",
-    prompt:
-      "Emergency: container HLXU-309184-9 (chilled Atlantic salmon) had a 9h power failure! Check Dubai Municipality HACCP safety and stop any unsafe sale.",
-  },
-  {
-    label: "جرّب بالعربي (سوق العوير)",
-    badge: "عربي · مباشر",
-    accent: "border-l-4 border-l-[#0284C7] hover:border-[#0284C7] bg-gradient-to-r from-[#E0F2FE]/60 to-white",
-    badgeCls: "bg-[#DBEAFE] text-[#1E40AF]",
-    prompt:
-      "الحاوية MSKU-948271-0 فيها 20 طن أفوكادو وفراولة اتأخرت 48 ساعة في ميناء جبل علي. احسب الصلاحية وتفاوض مع تجار سوق العوير وجهّز إخطار التأمين.",
-  },
-];
+type DockTab = null | "whatsapp" | "map" | "docs" | "chat";
 
-const LIVE_STEPS = [
-  "Running deterministic Q10 biological decay & DM HACCP rules...",
-  "Parsing Marine Cargo Policy Clause 16 (Sue & Labor)...",
-  "Broadcasting multi-lingual WhatsApp RFQs within 50km of Jebel Ali...",
-  "Staging Dubai Customs Mirsal-2 consignee amendment...",
-];
+function toHumanActivity(toolName: string, detail: string): string {
+  const n = toolName.toLowerCase();
+  if (n.includes("spoilage") || n.includes("haccp")) return `Q10 shelf-life & HACCP check — ${detail}`;
+  if (n.includes("policy") || n.includes("insurance")) return `Clause 16 policy review — ${detail}`;
+  if (n.includes("counter")) return `Buyer counter-offer negotiated — ${detail}`;
+  if (n.includes("whatsapp") || n.includes("rfq")) return `Local buyer outreach — ${detail}`;
+  if (n.includes("mirsal") || n.includes("customs")) return `Mirsal-2 customs staged — ${detail}`;
+  return detail;
+}
+
+function FormattedMessage({ text }: { text: string }) {
+  const isArabic = /[\u0600-\u06FF]/.test(text);
+  const lines = text.split("\n");
+
+  const renderInline = (line: string) =>
+    line.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, idx) => {
+      if (part.startsWith("**") && part.endsWith("**")) {
+        return (
+          <strong key={idx} className="font-bold text-[#081525]">
+            {part.slice(2, -2)}
+          </strong>
+        );
+      }
+      if (part.startsWith("*") && part.endsWith("*")) {
+        return (
+          <em key={idx} className="italic text-[#2563EB]">
+            {part.slice(1, -1)}
+          </em>
+        );
+      }
+      return <React.Fragment key={idx}>{part}</React.Fragment>;
+    });
+
+  return (
+    <div
+      dir={isArabic ? "rtl" : "ltr"}
+      className={`space-y-1.5 text-[12.5px] leading-relaxed text-[#1E3A5F] ${
+        isArabic ? "text-right" : "text-left"
+      }`}
+    >
+      {lines.map((line, i) => {
+        const trimmed = line.trim();
+        if (!trimmed) return <div key={i} className="h-1" />;
+        if (trimmed.startsWith("•") || trimmed.startsWith("- ")) {
+          return (
+            <div key={i} className="flex items-start gap-2">
+              <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#08B4CB] shrink-0" />
+              <span>{renderInline(trimmed.replace(/^[•-]\s*/, ""))}</span>
+            </div>
+          );
+        }
+        return <p key={i}>{renderInline(trimmed)}</p>;
+      })}
+    </div>
+  );
+}
+
+function AnimatedNumber({ value, prefix = "", suffix = "" }: { value: number; prefix?: string; suffix?: string }) {
+  const [disp, setDisp] = useState(value);
+  useEffect(() => {
+    const start = disp;
+    const diff = value - start;
+    if (diff === 0) return;
+    const t0 = performance.now();
+    const dur = 520;
+    let raf = 0;
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setDisp(Math.round(start + diff * eased));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  return (
+    <span>
+      {prefix}
+      {disp.toLocaleString()}
+      {suffix}
+    </span>
+  );
+}
 
 function downloadFile(filename: string, content: string, mime = "text/plain") {
   const blob = new Blob([content], { type: mime });
@@ -97,90 +168,217 @@ function downloadFile(filename: string, content: string, mime = "text/plain") {
   URL.revokeObjectURL(url);
 }
 
-function getToolPillStyle(name: string, status: "done" | "blocked"): string {
-  if (status === "blocked") {
-    return "border-[#FCA5A5] bg-[#FEF2F2] text-[#991B1B]";
-  }
-  const n = name.toLowerCase();
-  if (n.includes("whatsapp") || n.includes("counter")) {
-    return "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]";
-  }
-  if (n.includes("policy") || n.includes("insurance")) {
-    return "border-[#C7D2FE] bg-[#EEF2FF] text-[#3730A3]";
-  }
-  if (n.includes("mirsal") || n.includes("customs")) {
-    return "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]";
-  }
-  return "border-[#BAE6FD] bg-[#F0F9FF] text-[#075985]";
-}
-
 export function AgentWorkspace() {
+  const [selectedId, setSelectedId] = useState<string>(JEBEL_ALI_CONTAINERS[0].id);
+  const [plan, setPlan] = useState<RescuePlan>(() =>
+    runAutonomousRescueOrchestrator(JEBEL_ALI_CONTAINERS[0])
+  );
+  const [whatsappThread, setWhatsappThread] = useState<WhatsAppMessage[]>([]);
+
+  const [viewMode, setViewMode] = useState<TwinViewMode>("cutaway");
+  const [showHeatmap, setShowHeatmap] = useState<boolean>(true);
+  const [zoomLevel, setZoomLevel] = useState<number>(1.0);
+
+  const [replayStage, setReplayStage] = useState<number>(0);
+  const [isReplaying, setIsReplaying] = useState<boolean>(false);
+  const [replayRun, setReplayRun] = useState<number>(0);
+
+  const [dockTab, setDockTab] = useState<DockTab>(null);
+  const [dockWidth, setDockWidth] = useState<number>(375);
+  const isResizingRef = useRef(false);
+  const [activeSensor, setActiveSensor] = useState<number | null>(null);
+
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [input, setInput] = useState("");
   const [isBusy, setIsBusy] = useState(false);
-  const [busyStepIdx, setBusyStepIdx] = useState(0);
+  const [pendingCsv, setPendingCsv] = useState("");
+  const [pendingCsvName, setPendingCsvName] = useState("");
+  const [geminiApiKey, setGeminiApiKey] = useState("");
+  const [copiedDoc, setCopiedDoc] = useState<string | null>(null);
 
-  const [plan, setPlan] = useState<RescuePlan | null>(null);
-  const [whatsappThread, setWhatsappThread] = useState<WhatsAppMessage[]>([]);
-  const [activeTab, setActiveTab] = useState<"whatsapp" | "map" | "docs" | "settlement">("whatsapp");
-
-  // Live Interactive What-If Sliders (instant client-side recompute!)
-  const [liveDelay, setLiveDelay] = useState<number>(48);
+  const [liveDelay, setLiveDelay] = useState<number>(JEBEL_ALI_CONTAINERS[0].delayHours);
   const [tempSpikeC, setTempSpikeC] = useState<number>(0);
 
-  const [pendingCsv, setPendingCsv] = useState<string>("");
-  const [pendingCsvName, setPendingCsvName] = useState<string>("");
-
-  // Dual-Key HITL approval + live dispatch progress
+  const [safetyOk, setSafetyOk] = useState(false);
   const [ownerApproved, setOwnerApproved] = useState(false);
   const [insurerApproved, setInsurerApproved] = useState(false);
   const [executedAt, setExecutedAt] = useState<string | null>(null);
-  const [dispatchStage, setDispatchStage] = useState<number>(0);
-
-  const [copiedDoc, setCopiedDoc] = useState<string | null>(null);
-  const [showKeyModal, setShowKeyModal] = useState(false);
-  const [geminiApiKey, setGeminiApiKey] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [turns, isBusy, dispatchStage]);
+    const onMove = (e: MouseEvent) => {
+      if (!isResizingRef.current) return;
+      setDockWidth(Math.max(340, Math.min(620, window.innerWidth - e.clientX)));
+    };
+    const onUp = () => {
+      isResizingRef.current = false;
+      document.body.style.cursor = "";
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, []);
 
-  // Animate step-by-step status while busy
+  // Agent execution stages (0 = reset, 1–8 timed, 9 = dispatch, derived from approvals only)
+  // 1 anomaly · 2 shelf life · 3 safety eligibility · 4 strategy · 5 parallel workflows
+  // 6 offers compared · 7 recommended plan · 8 awaiting clearance + dual approval
+  function startReplaySequence() {
+    setSafetyOk(false);
+    setOwnerApproved(false);
+    setInsurerApproved(false);
+    setExecutedAt(null);
+    setReplayStage(0);
+    setReplayRun((r) => r + 1);
+    setIsReplaying(true);
+  }
+
   useEffect(() => {
-    if (!isBusy) {
-      setBusyStepIdx(0);
-      return;
+    if (!isReplaying) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const stageDelays = [0, 450, 1150, 1850, 2550, 3250, 4650, 5450, 6150];
+    for (let s = 1; s <= 8; s++) {
+      timers.push(
+        setTimeout(() => {
+          setReplayStage(s);
+          if (s === 8) setIsReplaying(false);
+        }, stageDelays[s])
+      );
     }
-    const interval = setInterval(() => {
-      setBusyStepIdx((i) => (i < LIVE_STEPS.length - 1 ? i + 1 : i));
-    }, 320);
-    return () => clearInterval(interval);
-  }, [isBusy]);
+    return () => timers.forEach(clearTimeout);
+  }, [isReplaying, replayRun]);
 
-  // Animate live dispatch stages once BOTH Dual-Key approvals are signed!
+  async function loadScenario(containerId: string) {
+    const c = JEBEL_ALI_CONTAINERS.find((x) => x.id === containerId) ?? JEBEL_ALI_CONTAINERS[0];
+    setSelectedId(c.id);
+    setLiveDelay(c.delayHours);
+    setTempSpikeC(0);
+    // Synchronously compute deterministic baseline plan so switching is instant even before API completes
+    setPlan(runAutonomousRescueOrchestrator(c));
+    setIsBusy(true);
+    startReplaySequence();
+
+    try {
+      const res = await fetch("/api/agent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: `Triage container ${c.containerNo} (${c.spec.commodity})`,
+          containerId: c.id,
+          geminiApiKey: geminiApiKey || undefined,
+        }),
+      });
+      const data: AgentApiResponse = await res.json();
+      setPlan(data.plan);
+      setWhatsappThread(data.whatsappThread);
+      setTurns([
+        {
+          id: `init-${Date.now()}`,
+          role: "agent",
+          text: data.reply,
+          activities: data.toolCalls.map((tc) => ({
+            label: toHumanActivity(tc.name, tc.detail),
+            status: tc.status,
+          })),
+        },
+      ]);
+    } catch {
+      setPlan(runAutonomousRescueOrchestrator(c));
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
   useEffect(() => {
-    if (ownerApproved && insurerApproved && !executedAt) {
+    loadScenario(JEBEL_ALI_CONTAINERS[0].id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [turns, isBusy]);
+
+  useEffect(() => {
+    if (safetyOk && ownerApproved && insurerApproved && !executedAt) {
       setExecutedAt(
         new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
       );
-      setDispatchStage(1);
-      const t1 = setTimeout(() => setDispatchStage(2), 700);
-      const t2 = setTimeout(() => setDispatchStage(3), 1400);
-      return () => {
-        clearTimeout(t1);
-        clearTimeout(t2);
-      };
     }
-  }, [ownerApproved, insurerApproved, executedAt]);
+  }, [safetyOk, ownerApproved, insurerApproved, executedAt]);
 
-  // Real-time instant slider recomputation for Map & Thermal Lab
+  async function sendMessage(text: string) {
+    const trimmed = text.trim();
+    if (!trimmed || isBusy) return;
+
+    setTurns((prev) => [
+      ...prev,
+      {
+        id: `u-${Date.now()}`,
+        role: "user",
+        text: trimmed,
+        attachedFile: pendingCsvName || undefined,
+      },
+    ]);
+    setInput("");
+    setIsBusy(true);
+
+    try {
+      const res = await fetch("/api/agent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: trimmed,
+          containerId: plan.container.id,
+          customCsv: pendingCsv || undefined,
+          currentPlan: plan,
+          currentWhatsapp: whatsappThread.length > 0 ? whatsappThread : undefined,
+          geminiApiKey: geminiApiKey || undefined,
+        }),
+      });
+      const data: AgentApiResponse = await res.json();
+      setPlan(data.plan);
+      setSelectedId(data.plan.container.id);
+      setLiveDelay(data.plan.container.delayHours);
+      setTempSpikeC(0);
+      setWhatsappThread(data.whatsappThread);
+
+      if (!data.counterOfferAccepted) {
+        setSafetyOk(false);
+        setOwnerApproved(false);
+        setInsurerApproved(false);
+        setExecutedAt(null);
+      }
+
+      setTurns((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: "agent",
+          text: data.reply,
+          activities: data.toolCalls.map((tc) => ({
+            label: toHumanActivity(tc.name, tc.detail),
+            status: tc.status,
+          })),
+        },
+      ]);
+      setPendingCsv("");
+      setPendingCsvName("");
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
   function applyLiveWhatIf(newDelay: number, newSpike: number) {
     setLiveDelay(newDelay);
     setTempSpikeC(newSpike);
-    if (!plan) return;
     const baseReadings = plan.container.readings.map((r, idx) =>
       idx >= plan.container.readings.length - 3
         ? { ...r, tempC: Number((r.tempC + (newSpike - tempSpikeC)).toFixed(1)) }
@@ -191,74 +389,10 @@ export function AgentWorkspace() {
       newDelay
     );
     setPlan(updated);
+    setSafetyOk(false);
     setOwnerApproved(false);
     setInsurerApproved(false);
     setExecutedAt(null);
-    setDispatchStage(0);
-  }
-
-  async function sendMessage(text: string) {
-    const trimmed = text.trim();
-    if (!trimmed || isBusy) return;
-
-    const userTurn: ChatTurn = {
-      id: `u-${Date.now()}`,
-      role: "user",
-      text: trimmed,
-      attachedFile: pendingCsvName || undefined,
-    };
-
-    setTurns((prev) => [...prev, userTurn]);
-    setInput("");
-    setIsBusy(true);
-
-    try {
-      const res = await fetch("/api/agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: trimmed,
-          containerId: plan?.container.id,
-          customCsv: pendingCsv || undefined,
-          currentPlan: plan ?? undefined,
-          currentWhatsapp: whatsappThread.length > 0 ? whatsappThread : undefined,
-          geminiApiKey: geminiApiKey || undefined,
-        }),
-      });
-      const data: AgentApiResponse = await res.json();
-
-      // Let the user watch the live step animation briefly
-      await new Promise((r) => setTimeout(r, 950));
-
-      setPlan(data.plan);
-      setLiveDelay(data.plan.container.delayHours);
-      setTempSpikeC(0);
-      setWhatsappThread(data.whatsappThread);
-      setActiveTab(data.activeTab);
-      if (!data.counterOfferAccepted) {
-        setOwnerApproved(false);
-        setInsurerApproved(false);
-        setExecutedAt(null);
-        setDispatchStage(0);
-      }
-
-      setTurns((prev) => [
-        ...prev,
-        {
-          id: `a-${Date.now()}`,
-          role: "agent",
-          text: data.reply,
-          toolCalls: data.toolCalls,
-        },
-      ]);
-
-      setPendingCsv("");
-      setPendingCsvName("");
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsBusy(false);
-    }
   }
 
   function handleCsvPick(e: React.ChangeEvent<HTMLInputElement>) {
@@ -270,638 +404,1184 @@ export function AgentWorkspace() {
     reader.readAsText(file);
   }
 
-  function copyToClipboard(label: string, content: string) {
+  function copyDoc(label: string, content: string) {
     navigator.clipboard.writeText(content);
     setCopiedDoc(label);
-    setTimeout(() => setCopiedDoc(null), 1800);
+    setTimeout(() => setCopiedDoc(null), 1600);
   }
 
-  const dualApproved = ownerApproved && insurerApproved;
-  const hasSession = turns.length > 0 && plan !== null;
+  const allApproved = safetyOk && ownerApproved && insurerApproved;
+  const grade = plan.spoilage.safetyGrade;
+
+  const containerVisualState: ContainerVisualState = allApproved
+    ? "mint"
+    : grade === "GRADE_C"
+      ? "coral"
+      : grade === "GRADE_B" || (isReplaying && replayStage < 3)
+        ? "amber"
+        : "cyan";
+
+  const accentHex =
+    containerVisualState === "mint"
+      ? "#119C76"
+      : containerVisualState === "coral"
+        ? "#EF4444"
+        : containerVisualState === "amber"
+          ? "#E5A32B"
+          : "#08B4CB";
+
+  const cargoKind: TwinCargoKind =
+    selectedId === "jebel-ali-salmon"
+      ? "seafood"
+      : selectedId === "jebel-ali-citrus"
+        ? "citrus"
+        : "avocados";
+
+  // Preliminary eligibility ≠ verified safety. Clearance only after the human safety check.
+  const safetyStatusLabel =
+    replayStage < 3
+      ? "ASSESSING…"
+      : grade === "GRADE_C"
+        ? safetyOk
+          ? "QUARANTINE SEALED · BIO-ONLY"
+          : "BLOCKED · BIO-ONLY"
+        : grade === "GRADE_B"
+          ? safetyOk
+            ? "PROCESS CHECK OK"
+            : "PRELIM · PROCESS ONLY"
+          : safetyOk
+            ? "INSPECTION OK"
+            : "PRELIM · INSPECT";
+
+  const safetyConditionText =
+    grade === "GRADE_C"
+      ? safetyOk
+        ? "Quarantine Sealed"
+        : "Confirm Quarantine Seal"
+      : grade === "GRADE_B"
+        ? safetyOk
+          ? "Processing Check Confirmed"
+          : "Confirm Processing-Only Check"
+        : safetyOk
+          ? "Inspection Confirmed"
+          : "Confirm Municipal Inspection";
+
+  const approvalsUnlocked = replayStage >= 8 && !isReplaying;
+  const displayedRul = replayStage >= 2 ? plan.spoilage.remainingUsefulLifeHours : 0;
+  const recoveryReady = replayStage >= 7;
+  const displayedRecovery = recoveryReady ? plan.financials.salvageRecoveredUsd : 0;
+  const workflowsActive = replayStage >= 5;
+  const offersReceived = replayStage >= 6;
+  const docsGenerated = replayStage >= 6;
+  const customsDrafted = replayStage >= 7;
+
+  // Contextual action label — derived strictly from execution state
+  const agentActionLabel = allApproved
+    ? "Dispatch confirmed · SIM"
+    : replayStage === 0
+      ? "Initializing rescue"
+      : replayStage === 1
+        ? "Analyzing temperature history"
+        : replayStage === 2
+          ? "Estimating shelf life"
+          : replayStage === 3
+            ? "Checking safety eligibility"
+            : replayStage === 4
+              ? "Selecting recovery strategy"
+              : replayStage === 5
+                ? "Running 3 workflows"
+                : replayStage === 6
+                  ? "Comparing buyer offers"
+                  : replayStage === 7
+                    ? "Recovery plan ready"
+                    : "Awaiting approvals";
+
+  const packetsToCore = isReplaying && replayStage >= 1 && replayStage <= 4;
+  const packetsToWorkflows = isReplaying && replayStage >= 5 && replayStage <= 7;
+
+  const readings = plan.container.readings;
+  const maxT = Math.max(plan.container.spec.criticalBreachTempC + 2, ...readings.map((r) => r.tempC + 1));
+  const sparkPts = readings
+    .map((r, i) => {
+      const x = 6 + (i / Math.max(1, readings.length - 1)) * 248;
+      const y = 36 - (r.tempC / Math.max(1, maxT)) * 30;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+  const critLineY = 36 - (plan.container.spec.criticalBreachTempC / Math.max(1, maxT)) * 30;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F8FC] text-[#0F172A]">
-      {/* Rich Maritime Topbar */}
-      <header className="h-14 shrink-0 bg-white/95 backdrop-blur border-b border-[#DCE5F0] px-5 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-[#0F4C81] to-[#0D9488] flex items-center justify-center shadow-xs">
-            <Anchor className="h-4 w-4 text-white" />
+    <div className="relative h-screen flex flex-col bg-gradient-to-br from-[#F4F7FA] via-[#F4F7FA] to-[#DFE9F1] text-[#081525] overflow-hidden">
+      {/* RICH OCEAN NAVY TOP NAVIGATION BAR */}
+      <header className="relative z-20 h-14 shrink-0 bg-[#081525] text-white border-b border-white/10 px-4 sm:px-6 flex items-center justify-between gap-3 shadow-md">
+        <div className="flex items-center gap-3 min-w-0">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/8 hover:bg-white/15 px-2.5 py-1.5 text-xs text-[#DFE9F1] hover:text-white transition"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+          </Link>
+          <CryoSalvageLogo size={28} animated={false} />
+
+          <div className="hidden lg:flex items-center gap-1.5 ml-2 pl-3 border-l border-white/15">
+            {JEBEL_ALI_CONTAINERS.map((c) => {
+              const active = c.id === selectedId;
+              const dot =
+                c.id === "jebel-ali-salmon"
+                  ? "#EF4444"
+                  : c.id === "jebel-ali-citrus"
+                    ? "#E5A32B"
+                    : "#119C76";
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => loadScenario(c.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold transition cursor-pointer ${
+                    active
+                      ? "bg-[#2563EB] border-[#60A5FA] text-white shadow-xs"
+                      : "bg-white/5 border-white/10 text-[#DFE9F1]/80 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: dot }} />
+                  {c.containerNo}
+                </button>
+              );
+            })}
           </div>
-          <span className="text-[15px] font-extrabold tracking-tight text-[#0F172A]">
-            Cryo<span className="text-[#0D9488]">Salvage</span>
-          </span>
-          <span className="hidden sm:inline text-xs font-medium text-[#0369A1] bg-[#E0F2FE] px-2.5 py-0.5 rounded-full">
-            Jebel Ali Cold-Chain Agent
-          </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          {hasSession && (
-            <button
-              onClick={() => {
-                setTurns([]);
-                setPlan(null);
-                setWhatsappThread([]);
-                setOwnerApproved(false);
-                setInsurerApproved(false);
-                setExecutedAt(null);
-                setDispatchStage(0);
-              }}
-              className="rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] px-3 py-1.5 text-xs font-semibold text-[#334155] transition cursor-pointer"
-            >
-              New Mission
-            </button>
-          )}
+        <div className="flex items-center gap-2 shrink-0">
           <button
-            onClick={() => setShowKeyModal((v) => !v)}
-            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              geminiApiKey
-                ? "border-[#6EE7B7] bg-[#ECFDF5] text-[#047857]"
-                : "border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8]"
+            onClick={startReplaySequence}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/8 hover:bg-white/15 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#DFE9F1] hover:text-white transition cursor-pointer"
+          >
+            <RotateCcw className={`h-3 w-3 ${isReplaying ? "animate-spin text-[#08B4CB]" : ""}`} />
+            <span className="hidden sm:inline">Replay Rescue</span>
+          </button>
+
+          <button
+            onClick={() => setDockTab((t) => (t === "chat" ? null : "chat"))}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              dockTab === "chat"
+                ? "border-[#08B4CB] bg-[#08B4CB] text-[#081525]"
+                : "border-white/15 bg-white/8 hover:bg-white/15 text-white"
             }`}
           >
-            <KeyRound className="h-3.5 w-3.5" />
-            {geminiApiKey ? "Gemini Live Connected" : "Connect Gemini Key"}
+            <MessageSquare className="h-3.5 w-3.5" />
+            <span>AI Agent</span>
+          </button>
+
+          <button
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Settings"
+            className="rounded-lg border border-white/15 bg-white/8 hover:bg-white/15 p-1.5 text-[#DFE9F1] hover:text-white transition cursor-pointer"
+          >
+            <Settings className="h-4 w-4" />
           </button>
         </div>
       </header>
 
-      {/* Optional Gemini Key Bar */}
-      {showKeyModal && (
-        <div className="bg-[#EFF6FF] border-b border-[#BFDBFE] px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-1 min-w-[260px]">
-            <input
-              type="password"
-              value={geminiApiKey}
-              onChange={(e) => setGeminiApiKey(e.target.value)}
-              placeholder="Optional: Paste Gemini API Key (AIza...) for live LLM responses on top of deterministic tools"
-              className="w-full max-w-lg rounded-lg border border-[#93C5FD] bg-white px-3 py-1.5 text-xs focus:outline-none focus:border-[#0F4C81]"
-            />
-            <button
-              onClick={() => setShowKeyModal(false)}
-              className="rounded-lg bg-[#0F4C81] hover:bg-[#0B3A63] text-white px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
-            >
-              Save
-            </button>
-          </div>
-          <button
-            onClick={() => setShowKeyModal(false)}
-            className="text-[#1D4ED8] hover:text-[#0F172A] cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
-      {/* LANDING VIEW */}
-      {!hasSession ? (
-        <main className="flex-1 flex flex-col items-center justify-center px-4 py-12 bg-gradient-to-br from-[#EAF4FF] via-[#F8FAFC] to-[#E6FBF3]">
-          <div className="w-full max-w-2xl space-y-8">
-            <div className="text-center space-y-3">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#BAE6FD] bg-white/90 px-3.5 py-1 text-xs font-semibold text-[#0369A1] shadow-xs">
-                <span className="h-2 w-2 rounded-full bg-[#10B981] animate-pulse" />
-                Jebel Ali Port ↔ Al Aweer Market · Live Rescue Agent
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0F172A]">
-                Which delayed reefer are we{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0F4C81] to-[#0D9488]">
-                  rescuing today?
-                </span>
-              </h1>
-              <p className="text-sm text-[#475569] max-w-lg mx-auto">
-                Drop a reefer temperature CSV or describe a port hold. CryoSalvage runs Q10 spoilage math,
-                enforces Dubai Municipality HACCP rules, negotiates live on WhatsApp, and prepares your insurer &amp; Mirsal-2 packets.
-              </p>
-            </div>
-
-            <div className="rounded-2xl bg-white border-2 border-[#CBD5E1] focus-within:border-[#0F4C81] shadow-[0_12px_36px_rgba(15,76,129,0.08)] p-3.5 transition">
-              {pendingCsvName && (
-                <div className="mb-2 inline-flex items-center gap-1.5 rounded-md bg-[#E0F2FE] px-2.5 py-1 text-xs font-semibold text-[#0369A1]">
-                  <Paperclip className="h-3 w-3" />
-                  {pendingCsvName}
-                  <button
-                    onClick={() => {
-                      setPendingCsv("");
-                      setPendingCsvName("");
-                    }}
-                    className="ml-1 hover:text-[#0F172A] cursor-pointer"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
+      {/* BODY: LUMINOUS ICE-WHITE WORKSPACE + DOCKED RESIZABLE SIDE PANEL */}
+      <div className="relative z-10 flex-1 min-h-0 flex overflow-hidden">
+        <main className="flex-1 min-w-0 flex flex-col justify-between p-4 gap-3 overflow-y-auto lg:overflow-hidden">
+          {/* TOP KPI STRIP (Clean White Cards + Vivid Semantic Accents) */}
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 shrink-0">
+            <div className="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between">
+              <div>
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5A718C]">
+                  Est. Shelf Life (Q10)
                 </div>
-              )}
-
-              <textarea
-                rows={3}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    sendMessage(input);
-                  }
-                }}
-                placeholder="Describe a delayed container in English or Arabic (e.g. 'MSKU-948271-0 with 20t avocados delayed 48h at Jebel Ali')..."
-                className="w-full resize-none bg-transparent px-2 py-1 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
-              />
-
-              <div className="flex items-center justify-between pt-2.5 border-t border-[#F1F5F9]">
-                <div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".csv,.txt"
-                    onChange={handleCsvPick}
-                    className="hidden"
-                  />
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    className="flex items-center gap-1.5 rounded-lg bg-[#F1F5F9] hover:bg-[#E2E8F0] px-3 py-1.5 text-xs font-semibold text-[#334155] transition cursor-pointer"
-                  >
-                    <Paperclip className="h-3.5 w-3.5 text-[#0F4C81]" />
-                    Attach Reefer CSV
-                  </button>
-                </div>
-
-                <button
-                  onClick={() => sendMessage(input)}
-                  disabled={!input.trim() || isBusy}
-                  className="h-9 px-4 rounded-xl bg-gradient-to-r from-[#0F4C81] to-[#0D9488] hover:opacity-95 disabled:opacity-35 flex items-center gap-1.5 text-xs font-bold text-white shadow-sm transition cursor-pointer"
-                >
-                  <span>Run Agent</span>
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {QUICK_MISSIONS.map((m) => (
-                <button
-                  key={m.label}
-                  onClick={() => sendMessage(m.prompt)}
-                  className={`text-left rounded-xl border border-[#E2E8F0] p-3.5 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer ${m.accent}`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#0F172A]">{m.label}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${m.badgeCls}`}>
-                      {m.badge}
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-[#475569] mt-1.5 line-clamp-2">{m.prompt}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-        </main>
-      ) : (
-        /* SPLIT-SCREEN LIVE AGENT WORKSPACE */
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
-          {/* LEFT PANE (5 cols): Live Agent Conversation */}
-          <section className="lg:col-span-5 flex flex-col border-r border-[#DCE5F0] bg-white h-[calc(100vh-3.5rem)]">
-            <div className="flex-1 overflow-y-auto p-5 space-y-5">
-              {turns.map((turn) => (
-                <div key={turn.id} className="space-y-2">
-                  {turn.role === "user" ? (
-                    <div className="flex justify-end">
-                      <div className="max-w-[88%] rounded-2xl rounded-tr-sm bg-gradient-to-r from-[#0F4C81] to-[#155E95] text-white px-4 py-2.5 text-[13px] leading-relaxed shadow-xs">
-                        {turn.attachedFile && (
-                          <div className="mb-1.5 inline-flex items-center gap-1 rounded bg-white/15 px-2 py-0.5 text-[10px]">
-                            <Paperclip className="h-3 w-3" /> {turn.attachedFile}
-                          </div>
-                        )}
-                        <div>{turn.text}</div>
-                      </div>
-                    </div>
+                <div className="font-mono text-2xl font-extrabold text-[#2563EB]">
+                  {replayStage >= 2 ? (
+                    <AnimatedNumber value={displayedRul} suffix="h" />
                   ) : (
-                    <div className="space-y-2.5">
-                      {turn.toolCalls && turn.toolCalls.length > 0 && (
-                        <div className="space-y-1.5">
-                          {turn.toolCalls.map((tc, i) => (
-                            <div
-                              key={i}
-                              className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-[11px] ${getToolPillStyle(
-                                tc.name,
-                                tc.status
-                              )}`}
-                            >
-                              <span className="flex items-center gap-2 min-w-0">
-                                {tc.status === "blocked" ? (
-                                  <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-                                ) : (
-                                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                                )}
-                                <span className="font-mono font-bold shrink-0">{tc.name}</span>
-                                <span className="truncate opacity-85">{tc.detail}</span>
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="text-[13.5px] text-[#1E293B] leading-relaxed whitespace-pre-line">
-                        {turn.text}
-                      </div>
-                    </div>
+                    <span className="text-base font-semibold text-[#8A9BAD]">Estimating…</span>
                   )}
                 </div>
-              ))}
+              </div>
+              <div className="h-9 w-9 rounded-xl bg-[#DFE9F1] flex items-center justify-center">
+                <Clock className="h-5 w-5 text-[#2563EB]" />
+              </div>
+            </div>
 
-              {/* Animated Step-by-Step Tool Execution Indicator */}
-              {isBusy && (
-                <div className="rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] p-3 space-y-2">
-                  {LIVE_STEPS.slice(0, busyStepIdx + 1).map((st, idx) => (
-                    <div key={idx} className="flex items-center gap-2 text-xs text-[#0369A1]">
-                      {idx < busyStepIdx ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981] shrink-0" />
-                      ) : (
-                        <Loader2 className="h-3.5 w-3.5 text-[#0F4C81] animate-spin shrink-0" />
-                      )}
-                      <span className={idx === busyStepIdx ? "font-semibold" : "opacity-75"}>
-                        {st}
+            <div className="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between">
+              <div>
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5A718C]">
+                  {recoveryReady ? "Recommended Recovery" : "Potential Recovery"}
+                </div>
+                <div className="font-mono text-2xl font-extrabold text-[#119C76]">
+                  {recoveryReady ? (
+                    <AnimatedNumber value={displayedRecovery} prefix="$" />
+                  ) : (
+                    <span className="text-base font-semibold text-[#8A9BAD]">
+                      {workflowsActive ? "Awaiting offers…" : "Pending"}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="h-9 w-9 rounded-xl bg-[#EAF6F1] flex items-center justify-center">
+                <Wallet className="h-5 w-5 text-[#119C76]" />
+              </div>
+            </div>
+
+            <div className="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between">
+              <div>
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5A718C]">
+                  Cargo Quantity
+                </div>
+                <div className="font-mono text-2xl font-extrabold text-[#081525]">
+                  {plan.container.spec.weightTons} MT
+                </div>
+              </div>
+              <div className="h-9 w-9 rounded-xl bg-[#F4F7FA] border border-[#D6E1EA] flex items-center justify-center">
+                <Package className="h-5 w-5 text-[#081525]" />
+              </div>
+            </div>
+
+            <div className="glass-panel rounded-2xl px-4 py-2.5 flex items-center justify-between">
+              <div className="min-w-0">
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5A718C]">
+                  Safety Eligibility
+                </div>
+                <div className="font-mono text-xs font-extrabold truncate mt-1" style={{ color: accentHex }}>
+                  {safetyStatusLabel}
+                </div>
+              </div>
+              {grade === "GRADE_C" ? (
+                <ShieldAlert className="h-5 w-5 text-[#EF4444] shrink-0" />
+              ) : (
+                <ShieldCheck className="h-5 w-5 shrink-0" style={{ color: accentHex }} />
+              )}
+            </div>
+          </div>
+
+          {/* CENTER WORKSPACE: BRIGHT DAYLIGHT 3D CONTAINER + AI CORE + 3 WORKFLOW CARDS */}
+          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch relative">
+            {/* LEFT 7 COLS: LUMINOUS ICY-BLUE STUDIO BACKDROP FOR HIGH CONTRAST AGAINST WHITE CONTAINER */}
+            <div
+              className="lg:col-span-7 rounded-3xl border border-[#D6E1EA] shadow-[0_10px_30px_rgba(8,21,37,0.07)] flex flex-col justify-between overflow-hidden relative p-3.5"
+              style={{
+                background:
+                  "radial-gradient(ellipse 85% 70% at 50% 42%, #F7F9FB 0%, #E9EFF4 55%, #D8E3EB 100%)",
+              }}
+            >
+              {/* Toolbar */}
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex rounded-xl bg-white/95 border border-[#D6E1EA] p-0.5 shadow-2xs">
+                  {(
+                    [
+                      { id: "exterior", label: "Exterior", icon: Eye },
+                      { id: "cutaway", label: "Cutaway", icon: Layers },
+                      { id: "xray", label: "X-Ray", icon: Scan },
+                    ] as const
+                  ).map((m) => {
+                    const Icon = m.icon;
+                    const active = viewMode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        onClick={() => setViewMode(m.id)}
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold transition cursor-pointer ${
+                          active
+                            ? "bg-[#2563EB] text-white shadow-2xs"
+                            : "text-[#47607E] hover:text-[#081525]"
+                        }`}
+                      >
+                        <Icon className="h-3 w-3" />
+                        {m.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {/* Thermal Sensor Inspection Controls */}
+                  <div className="hidden sm:inline-flex items-center rounded-lg border border-[#D6E1EA] bg-white p-0.5">
+                    {[
+                      { id: 0, label: "S1", zone: "Evap Supply", offset: -0.6 },
+                      { id: 1, label: "S2", zone: "Core Pallet", offset: 0.0 },
+                      { id: 2, label: "S3", zone: "Door Return", offset: 0.5 },
+                    ].map((sn) => {
+                      const on = activeSensor === sn.id;
+                      return (
+                        <button
+                          key={sn.id}
+                          type="button"
+                          onClick={() => setActiveSensor(on ? null : sn.id)}
+                          aria-label={`Inspect thermal sensor ${sn.label} (${sn.zone})`}
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold transition cursor-pointer ${
+                            on
+                              ? "bg-[#081525] text-white"
+                              : "text-[#47607E] hover:text-[#081525]"
+                          }`}
+                        >
+                          {sn.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowHeatmap((v) => !v)}
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-[10px] font-bold transition cursor-pointer ${
+                      showHeatmap
+                        ? "border-[#E5A32B] bg-[#FFFBEB] text-[#B45309]"
+                        : "border-[#D6E1EA] bg-white text-[#47607E]"
+                    }`}
+                  >
+                    <Flame className="h-3 w-3" />
+                    Heatmap
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setZoomLevel((z) => Math.min(1.28, Number((z + 0.1).toFixed(2))))}
+                    aria-label="Zoom in"
+                    className="rounded-lg border border-[#D6E1EA] bg-white hover:bg-[#DFE9F1] p-1 text-[#081525] cursor-pointer"
+                  >
+                    <ZoomIn className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setZoomLevel((z) => Math.max(0.78, Number((z - 0.1).toFixed(2))))}
+                    aria-label="Zoom out"
+                    className="rounded-lg border border-[#D6E1EA] bg-white hover:bg-[#DFE9F1] p-1 text-[#081525] cursor-pointer"
+                  >
+                    <ZoomOut className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* 3D Daylight Refrigerated Container (Zero Overlap with Thermal Log) */}
+              <div className="flex-1 min-h-[210px] relative">
+                {activeSensor !== null && (
+                  <div className="absolute top-2 right-2 z-20 rounded-xl bg-[#081525]/92 text-white border border-white/15 px-3 py-2 shadow-md font-mono text-[10px] space-y-0.5">
+                    <div className="text-[#8FD8E4] font-bold">
+                      {activeSensor === 0
+                        ? "SENSOR S1 · EVAP SUPPLY"
+                        : activeSensor === 1
+                          ? "SENSOR S2 · CORE PALLET"
+                          : "SENSOR S3 · DOOR RETURN"}
+                    </div>
+                    <div className="text-xs font-bold">
+                      {(
+                        plan.spoilage.maxRecordedTempC +
+                        (activeSensor === 0 ? -0.6 : activeSensor === 1 ? 0 : 0.4)
+                      ).toFixed(1)}
+                      °C{" "}
+                      <span className="text-white/65 font-normal">
+                        (setpoint {plan.container.spec.optimalTempC}°C)
                       </span>
                     </div>
-                  ))}
-                </div>
-              )}
+                  </div>
+                )}
+                <ThreeReeferContainer
+                  state={containerVisualState}
+                  viewMode={viewMode}
+                  showHeatmap={showHeatmap}
+                  cargoKind={cargoKind}
+                  zoomLevel={zoomLevel * 0.94}
+                  interactive={true}
+                  className="w-full h-full min-h-[210px]"
+                />
+              </div>
 
-              {/* Vibrant Inline Dual-Key Approval + Live Dispatch Tracker */}
-              {plan && !isBusy && (
-                <div
-                  className={`rounded-xl border-2 p-4 space-y-3 transition ${
-                    dualApproved
-                      ? "border-[#10B981] bg-[#ECFDF5]"
-                      : "border-[#BFDBFE] bg-gradient-to-br from-[#F0F9FF] to-[#ECFDF5]/60"
+              {/* Compact Live Thermal Strip */}
+              <div className="relative z-10 rounded-xl bg-white/95 border border-[#D6E1EA] px-3.5 py-2 flex items-center justify-between gap-4 shadow-2xs">
+                <div className="shrink-0 space-y-0.5">
+                  <div className="font-mono text-[10px] font-bold text-[#5A718C] flex items-center gap-1">
+                    <Thermometer className="h-3 w-3 text-[#E5A32B]" />
+                    THERMAL LOG
+                  </div>
+                  <div className="font-mono text-xs font-bold text-[#081525]">
+                    Peak <span style={{ color: accentHex }}>{plan.spoilage.maxRecordedTempC}°C</span> · +{liveDelay}h
+                  </div>
+                </div>
+
+                <svg viewBox="0 0 260 40" className="flex-1 h-10 max-w-xs">
+                  <line
+                    x1="6"
+                    y1={critLineY}
+                    x2="254"
+                    y2={critLineY}
+                    stroke="#EF4444"
+                    strokeOpacity="0.55"
+                    strokeDasharray="3 3"
+                  />
+                  <polyline
+                    fill="none"
+                    stroke={accentHex}
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    points={sparkPts}
+                  />
+                </svg>
+
+                <button
+                  onClick={() => setDockTab((t) => (t === "map" ? null : "map"))}
+                  className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[10px] font-bold transition cursor-pointer ${
+                    dockTab === "map"
+                      ? "bg-[#2563EB] text-white border-[#2563EB]"
+                      : "bg-[#F4F7FA] hover:bg-[#DFE9F1] border-[#CBD8E3] text-[#2563EB]"
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#0F4C81] flex items-center gap-1.5">
-                      <Lock className="h-3.5 w-3.5 text-[#0D9488]" />
-                      Dual-Key Settlement Approval
-                    </span>
-                    <span className="rounded-full bg-[#D1FAE5] px-2.5 py-0.5 font-mono text-xs font-extrabold text-[#047857]">
-                      +${plan.financials.salvageRecoveredUsd.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={() => setOwnerApproved(true)}
-                      disabled={ownerApproved}
-                      className={`rounded-lg py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                        ownerApproved
-                          ? "bg-[#059669] text-white"
-                          : "bg-[#0F4C81] hover:bg-[#0B3A63] text-white shadow-xs"
-                      }`}
-                    >
-                      {ownerApproved && <Check className="h-3.5 w-3.5" />}
-                      {ownerApproved ? "Owner Signed" : "1. Owner Approve"}
-                    </button>
-                    <button
-                      onClick={() => setInsurerApproved(true)}
-                      disabled={insurerApproved}
-                      className={`rounded-lg py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                        insurerApproved
-                          ? "bg-[#059669] text-white"
-                          : "bg-[#0D9488] hover:bg-[#0F766E] text-white shadow-xs"
-                      }`}
-                    >
-                      {insurerApproved && <Check className="h-3.5 w-3.5" />}
-                      {insurerApproved ? "Insurer Signed" : "2. Insurer Approve"}
-                    </button>
-                  </div>
+                  <MapPin className="h-3 w-3" />
+                  Map &amp; Lab
+                </button>
+              </div>
+            </div>
 
-                  {/* Animated Live Post-Approval Execution Tracker */}
-                  {dualApproved && (
-                    <div className="pt-2 border-t border-[#A7F3D0] space-y-1.5 text-[11px] font-semibold text-[#065F46]">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#059669]" />
-                        <span>Binding title transferred to {plan.winningBid.buyerName} ({executedAt})</span>
+            {/* RIGHT 5 COLS: OCEAN NAVY AI CORE HUB + TURQUOISE CONDUITS + 3 CLEAN WHITE WORKFLOW CARDS */}
+            <div className="lg:col-span-5 flex flex-col gap-2.5 justify-between relative lg:pl-20">
+              {/* Central "CryoSalvage AI" Core Hub — state-driven, no decorative cycling */}
+              <div className="hidden lg:flex pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 z-20 flex-col items-center gap-1.5 w-[72px]">
+                {/* Packet lane: container → AI Core (stages 1–4 only) */}
+                <div className="absolute -left-6 top-7 h-px w-8 bg-[#08B4CB]/30">
+                  {packetsToCore &&
+                    [0, 1].map((i) => (
+                      <motion.span
+                        key={`pk-${replayRun}-${i}`}
+                        className="absolute -top-[3px] h-1.5 w-1.5 rounded-full bg-[#08B4CB]"
+                        initial={{ x: -4, opacity: 0 }}
+                        animate={{ x: [-4, 28], opacity: [0, 1, 0] }}
+                        transition={{ duration: 0.9, delay: i * 0.45, repeat: Infinity, ease: "easeInOut" }}
+                      />
+                    ))}
+                </div>
+                <div className="relative h-14 w-14 flex items-center justify-center">
+                  <motion.div
+                    animate={isReplaying ? { rotate: 360 } : { rotate: 0 }}
+                    transition={isReplaying ? { duration: 6, repeat: Infinity, ease: "linear" } : { duration: 0.4 }}
+                    className="absolute inset-0 rounded-full border-2 border-dashed"
+                    style={{ borderColor: `${accentHex}AA` }}
+                  />
+                  <div
+                    className="relative h-11 w-11 rounded-full bg-[#081525] border-2 flex flex-col items-center justify-center shadow-[0_6px_18px_rgba(8,21,37,0.25)] transition-colors duration-500"
+                    style={{ borderColor: accentHex }}
+                  >
+                    <Cpu className="h-3.5 w-3.5" style={{ color: accentHex }} />
+                    <span className="font-mono text-[7px] font-bold text-white mt-0.5">AI CORE</span>
+                  </div>
+                </div>
+                <div className="rounded-full bg-[#081525] px-2 py-0.5 font-mono text-[9px] font-bold text-white whitespace-nowrap shadow">
+                  CryoSalvage AI
+                </div>
+                <motion.div
+                  key={agentActionLabel}
+                  initial={{ opacity: 0, y: 3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25 }}
+                  aria-live="polite"
+                  className="rounded-lg bg-white border border-[#D6E1EA] px-1.5 py-1 text-[9px] font-semibold text-[#081525] text-center leading-tight shadow-sm w-[76px]"
+                >
+                  {agentActionLabel}
+                </motion.div>
+              </div>
+
+              {/* Data connections AI Core → 3 workflows (packets only while executing) */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 40 300"
+                preserveAspectRatio="none"
+                className="hidden lg:block pointer-events-none absolute left-10 top-6 bottom-6 w-10 h-[calc(100%-3rem)]"
+              >
+                <path
+                  d="M 0 150 L 18 150 L 18 46 L 40 46 M 18 150 L 40 150 M 18 150 L 18 254 L 40 254"
+                  fill="none"
+                  stroke="#08B4CB"
+                  strokeOpacity={workflowsActive ? 0.7 : 0.22}
+                  strokeWidth="2"
+                  strokeDasharray={workflowsActive ? "0" : "4 4"}
+                  style={{ transition: "stroke-opacity 400ms ease" }}
+                />
+                {packetsToWorkflows &&
+                  [46, 150, 254].map((ty, idx) => (
+                    <motion.circle
+                      key={`${replayRun}-${ty}`}
+                      r="3"
+                      fill="#2563EB"
+                      initial={{ cx: 18, cy: 150, opacity: 0 }}
+                      animate={{
+                        cx: [18, 18, 38],
+                        cy: [150, ty, ty],
+                        opacity: [0, 1, 0],
+                      }}
+                      transition={{
+                        duration: 1.1,
+                        delay: idx * 0.15,
+                        repeat: Infinity,
+                        ease: "easeInOut",
+                      }}
+                    />
+                  ))}
+              </svg>
+
+              {/* CARD 01: INSURANCE */}
+              <button
+                type="button"
+                onClick={() => setDockTab((t) => (t === "docs" ? null : "docs"))}
+                aria-label="Open insurance document details"
+                className={`group flex-1 text-left glass-panel rounded-2xl p-3.5 flex flex-col justify-between gap-2 relative overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2563EB] ${
+                  dockTab === "docs" ? "border-[#2563EB] ring-2 ring-[#2563EB]/15" : "hover:border-[#2563EB]/50"
+                }`}
+              >
+                {replayStage === 5 && (
+                  <div className="animate-scan-sweep pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-transparent via-[#08B4CB]/15 to-transparent" />
+                )}
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-xs font-bold text-[#081525]">
+                    <FileText className="h-3.5 w-3.5 text-[#2563EB]" />
+                    01 · Insurance
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-bold border ${
+                      docsGenerated
+                        ? "bg-[#EEF3FD] border-[#C7D6F5] text-[#2563EB]"
+                        : "bg-white border-[#D6E1EA] text-[#5A718C]"
+                    }`}
+                  >
+                    {docsGenerated ? "DRAFT READY · SIM" : workflowsActive ? "EXTRACTING…" : "STANDBY"}
+                  </span>
+                </div>
+                <div className="rounded-lg bg-[#F4F7FA] border border-[#D6E1EA] p-2 space-y-1 font-mono text-[10px]">
+                  {docsGenerated ? (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[#081525] font-bold">Clause 16 · Sue &amp; Labor</span>
+                        <span className="text-[#119C76] font-bold">
+                          -${plan.financials.insurerSavingsUsd.toLocaleString()}
+                        </span>
                       </div>
-                      {dispatchStage >= 2 && (
-                        <div className="flex items-center gap-2">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[#059669]" />
-                          <span>Mirsal-2 amendment &amp; Sue &amp; Labor notice transmitted</span>
-                        </div>
-                      )}
-                      {dispatchStage >= 3 && (
-                        <div className="flex items-center gap-2 text-[#047857]">
-                          <Truck className="h-3.5 w-3.5" />
-                          <span>Reefer truck dispatched to Jebel Ali Gate 4 · {plan.financials.co2eSavedTons}t CO₂e saved!</span>
-                        </div>
-                      )}
+                      <div className="text-[9px] text-[#5A718C]">Mitigation notice drafted · review required</div>
+                    </>
+                  ) : (
+                    <div className="space-y-1.5 py-0.5">
+                      <div className="h-1.5 w-4/5 rounded bg-[#DFE9F1]" />
+                      <div className="h-1.5 w-3/5 rounded bg-[#DFE9F1]" />
                     </div>
                   )}
                 </div>
-              )}
+                <div className="h-1.5 w-full rounded-full bg-[#DFE9F1] overflow-hidden">
+                  <motion.div
+                    animate={{ width: docsGenerated ? "100%" : workflowsActive ? "55%" : "0%" }}
+                    transition={{ duration: 0.45 }}
+                    className="h-full bg-[#2563EB]"
+                  />
+                </div>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-visible:translate-y-0 transition-transform duration-200 bg-[#081525] px-3.5 py-1.5 text-[10px] text-white">
+                  <span className="text-[#8FD8E4]">Now:</span>{" "}
+                  {docsGenerated ? "Draft ready · open to inspect" : workflowsActive ? "Extracting insurance clause" : "Waiting for strategy"}
+                </div>
+              </button>
 
-              <div ref={chatEndRef} />
-            </div>
-
-            {/* Bottom Chat Composer + Colored Follow-up Chips */}
-            <div className="p-3.5 border-t border-[#DCE5F0] bg-[#F8FAFC] space-y-2.5">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                {plan.spoilage.safetyGrade !== "GRADE_C" && (
-                  <button
-                    onClick={() => sendMessage("Counter-offer the top buyer for 7% higher")}
-                    disabled={isBusy}
-                    className="shrink-0 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] hover:bg-[#D1FAE5] px-3 py-1 text-[11px] font-semibold text-[#065F46] cursor-pointer"
-                  >
-                    Counter-offer +7%
-                  </button>
-                )}
-                <button
-                  onClick={() => sendMessage("What if the port delay extends to 96 hours?")}
-                  disabled={isBusy}
-                  className="shrink-0 rounded-full border border-[#FDE68A] bg-[#FFFBEB] hover:bg-[#FEF3C7] px-3 py-1 text-[11px] font-semibold text-[#92400E] cursor-pointer"
-                >
-                  Simulate 96h delay
-                </button>
-                <button
-                  onClick={() => sendMessage("Test Grade C salmon power failure")}
-                  disabled={isBusy}
-                  className="shrink-0 rounded-full border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] px-3 py-1 text-[11px] font-semibold text-[#991B1B] cursor-pointer"
-                >
-                  Test Grade C block
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 focus-within:border-[#0F4C81] transition">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".csv,.txt"
-                  onChange={handleCsvPick}
-                  className="hidden"
-                />
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  title="Attach reefer CSV"
-                  className="text-[#0F4C81] hover:text-[#0D9488] cursor-pointer"
-                >
-                  <Paperclip className="h-4 w-4" />
-                </button>
-                <input
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      sendMessage(input);
-                    }
-                  }}
-                  placeholder={
-                    pendingCsvName
-                      ? `Attached ${pendingCsvName} — press Enter to run...`
-                      : "Tell CryoSalvage what to do next (EN / AR)..."
-                  }
-                  className="flex-1 bg-transparent text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
-                />
-                <button
-                  onClick={() => sendMessage(input)}
-                  disabled={!input.trim() || isBusy}
-                  className="h-7 w-7 rounded-lg bg-gradient-to-r from-[#0F4C81] to-[#0D9488] disabled:opacity-30 flex items-center justify-center text-white cursor-pointer"
-                >
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {/* RIGHT PANE (7 cols): Interactive Live Agent Screen */}
-          <section className="lg:col-span-7 flex flex-col bg-gradient-to-br from-[#EFF6FF]/60 via-[#F8FAFC] to-[#ECFDF5]/50 h-[calc(100vh-3.5rem)] overflow-y-auto p-5 space-y-4">
-            {/* Color-Coded Workspace Tab Bar */}
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <div className="inline-flex rounded-xl bg-white border border-[#DCE5F0] p-1 shadow-xs">
-                {(
-                  [
-                    { id: "whatsapp", label: "WhatsApp Live", icon: MessageSquare, activeCls: "bg-[#075E54] text-white" },
-                    { id: "map", label: "Map & What-If Lab", icon: MapPin, activeCls: "bg-[#0F4C81] text-white" },
-                    { id: "docs", label: "Legal & Mirsal-2", icon: FileText, activeCls: "bg-[#4338CA] text-white" },
-                    { id: "settlement", label: "P&L Settlement", icon: ShieldCheck, activeCls: "bg-[#059669] text-white" },
-                  ] as const
-                ).map((t) => {
-                  const Icon = t.icon;
-                  const active = activeTab === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      onClick={() => setActiveTab(t.id)}
-                      className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                        active ? t.activeCls : "text-[#475569] hover:text-[#0F172A]"
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      {t.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <span
-                className={`rounded-full px-3 py-1 font-mono text-xs font-bold transition ${
-                  plan.spoilage.safetyGrade === "GRADE_C"
-                    ? "bg-[#FEE2E2] text-[#991B1B]"
-                    : plan.spoilage.safetyGrade === "GRADE_B"
-                      ? "bg-[#FEF3C7] text-[#92400E]"
-                      : "bg-[#D1FAE5] text-[#065F46]"
+              {/* CARD 02: BUYER NEGOTIATION */}
+              <button
+                type="button"
+                onClick={() => setDockTab((t) => (t === "whatsapp" ? null : "whatsapp"))}
+                aria-label="Open buyer negotiation details"
+                className={`group flex-1 text-left glass-panel rounded-2xl p-3.5 flex flex-col justify-between gap-2 relative overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2563EB] ${
+                  dockTab === "whatsapp" ? "border-[#119C76] ring-2 ring-[#119C76]/15" : "hover:border-[#119C76]/50"
                 }`}
               >
-                {plan.spoilage.safetyGrade} · {plan.spoilage.remainingUsefulLifeHours}h RUL
-              </span>
-            </div>
-
-            {activeTab === "whatsapp" && (
-              <WhatsAppNegotiationPane
-                messages={whatsappThread}
-                safetyGrade={plan.spoilage.safetyGrade}
-                topBidUsd={plan.winningBid.bidUsd}
-                onSendWhatsAppNegotiation={(txt) => sendMessage(txt)}
-                isBusy={isBusy}
-              />
-            )}
-
-            {activeTab === "map" && (
-              <div className="space-y-4">
-                <DubaiPortMap
-                  container={plan.container}
-                  activeGrade={plan.spoilage.safetyGrade}
-                  rescueExecuted={dualApproved}
-                  buyerName={plan.winningBid.buyerName}
-                />
-
-                {/* Real-Time Interactive "What-If" Spoilage & HACCP Stress-Test Lab */}
-                <div className="rounded-xl bg-white border border-[#DCE5F0] p-5 shadow-xs space-y-4">
-                  <ThermalChart
-                    spec={plan.container.spec}
-                    readings={plan.container.readings}
-                  />
-
-                  <div className="pt-3 border-t border-[#F1F5F9] grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] p-3">
-                      <div className="flex items-center justify-between text-xs mb-1.5">
-                        <span className="font-semibold text-[#075985] flex items-center gap-1.5">
-                          <SlidersHorizontal className="h-3.5 w-3.5" />
-                          Live Port Delay
-                        </span>
-                        <span className="font-mono font-bold text-[#0F4C81]">{liveDelay}h</span>
-                      </div>
-                      <input
-                        type="range"
-                        min={12}
-                        max={160}
-                        step={4}
-                        value={liveDelay}
-                        onChange={(e) => applyLiveWhatIf(Number(e.target.value), tempSpikeC)}
-                        className="w-full"
-                      />
-                    </div>
-
-                    <div className="rounded-lg bg-[#FFFBEB] border border-[#FDE68A] p-3">
-                      <div className="flex items-center justify-between text-xs mb-1.5">
-                        <span className="font-semibold text-[#92400E] flex items-center gap-1.5">
-                          <Flame className="h-3.5 w-3.5 text-[#D97706]" />
-                          Inject Temp Spike
-                        </span>
-                        <span className="font-mono font-bold text-[#B45309]">+{tempSpikeC}°C</span>
-                      </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={12}
-                        step={1}
-                        value={tempSpikeC}
-                        onChange={(e) => applyLiveWhatIf(liveDelay, Number(e.target.value))}
-                        className="w-full"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === "docs" && (
-              <div className="space-y-4">
-                <div className="rounded-xl bg-white border border-[#C7D2FE] p-5 space-y-3 shadow-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#312E81]">
-                      Institute Cargo Clauses (A) — Sue &amp; Labor Notice
-                    </h3>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => copyToClipboard("sue", plan.sueAndLaborNotice)}
-                        className="flex items-center gap-1 rounded-lg border border-[#C7D2FE] bg-[#EEF2FF] hover:bg-[#E0E7FF] text-[#3730A3] px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                        {copiedDoc === "sue" ? "Copied!" : "Copy"}
-                      </button>
-                      <button
-                        onClick={() =>
-                          downloadFile(
-                            `${plan.runId}_Sue_and_Labor_Notice.txt`,
-                            plan.sueAndLaborNotice
-                          )
-                        }
-                        className="flex items-center gap-1.5 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] text-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Download .txt
-                      </button>
-                    </div>
-                  </div>
-                  <pre className="whitespace-pre-wrap font-mono text-[11px] bg-[#EEF2FF]/50 border border-[#E0E7FF] rounded-lg p-4 text-[#1E1B4B] leading-relaxed">
-                    {plan.sueAndLaborNotice}
-                  </pre>
-                </div>
-
-                <div className="rounded-xl bg-white border border-[#FDE68A] p-5 space-y-3 shadow-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#78350F]">
-                      Dubai Customs Mirsal-2 Consignee Amendment
-                    </h3>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() =>
-                          copyToClipboard("mirsal", JSON.stringify(plan.mirsal2AmendmentPacket, null, 2))
-                        }
-                        className="flex items-center gap-1 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#92400E] px-2.5 py-1.5 text-xs font-semibold cursor-pointer"
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                        {copiedDoc === "mirsal" ? "Copied!" : "Copy"}
-                      </button>
-                      <button
-                        onClick={() =>
-                          downloadFile(
-                            `${plan.runId}_Mirsal2_Amendment.json`,
-                            JSON.stringify(plan.mirsal2AmendmentPacket, null, 2),
-                            "application/json"
-                          )
-                        }
-                        className="flex items-center gap-1.5 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white px-3 py-1.5 text-xs font-semibold cursor-pointer"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Download .json
-                      </button>
-                    </div>
-                  </div>
-                  <pre className="font-mono text-[11px] bg-[#FFFBEB]/60 border border-[#FEF3C7] rounded-lg p-4 text-[#451A03] overflow-x-auto">
-                    {JSON.stringify(plan.mirsal2AmendmentPacket, null, 2)}
-                  </pre>
-                </div>
-              </div>
-            )}
-
-            {activeTab === "settlement" && (
-              <div className="rounded-2xl bg-gradient-to-br from-[#0B2545] via-[#0F355E] to-[#0D4F4B] text-white p-6 space-y-5 shadow-xl">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-semibold text-sky-300">Financial Impact Summary</div>
-                    <h3 className="text-lg font-bold mt-0.5">
-                      {plan.container.containerNo} · {plan.winningBid.buyerName}
-                    </h3>
-                  </div>
-                  <span className="rounded-full bg-emerald-400/20 border border-emerald-300/40 px-3 py-1 text-xs font-bold text-emerald-200">
-                    {plan.financials.co2eSavedTons} t CO₂e Avoided
+                  <span className="flex items-center gap-2 text-xs font-bold text-[#081525]">
+                    <MessageSquare className="h-3.5 w-3.5 text-[#119C76]" />
+                    02 · {grade === "GRADE_C" ? "Authorized Disposition" : "Buyer Negotiation"}
+                  </span>
+                  <span
+                    className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[9px] font-bold border ${
+                      allApproved
+                        ? "bg-[#EAF6F1] border-[#B5E0CF] text-[#0E7F60]"
+                        : offersReceived
+                          ? "bg-[#FCF5E8] border-[#F0D9A8] text-[#9A6A12]"
+                          : "bg-white border-[#D6E1EA] text-[#5A718C]"
+                    }`}
+                  >
+                    {allApproved ? "CONFIRMED · SIM" : offersReceived ? "CONDITIONAL" : workflowsActive ? "NEGOTIATING…" : "STANDBY"}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="rounded-xl bg-rose-500/15 border border-rose-400/30 p-4">
-                    <div className="text-xs text-rose-200">If Left to Spoil</div>
-                    <div className="font-mono text-2xl font-bold text-rose-300 mt-1">
-                      -${plan.financials.letSpoilTotalLossUsd.toLocaleString()}
-                    </div>
+                {grade === "GRADE_C" && (
+                  <div className="rounded-md bg-[#FDF0F0] border border-[#F3CACA] px-2 py-1 text-[9px] font-semibold text-[#A33A3A]">
+                    Human-consumption sale blocked · bio-recovery only
                   </div>
-                  <div className="rounded-xl bg-emerald-500/20 border border-emerald-400/40 p-4">
-                    <div className="text-xs text-emerald-200">Rescued via CryoSalvage</div>
-                    <div className="font-mono text-2xl font-bold text-emerald-300 mt-1">
-                      +${plan.financials.salvageRecoveredUsd.toLocaleString()}
-                    </div>
-                  </div>
-                </div>
+                )}
 
-                <div className="space-y-2 text-xs border-t border-white/15 pt-4">
-                  <div className="flex justify-between">
-                    <span className="text-sky-100/80">Insurer Instant Claim Savings</span>
-                    <span className="font-mono font-bold text-emerald-300">
-                      ${plan.financials.insurerSavingsUsd.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sky-100/80">CryoSalvage 4.5% Success Fee</span>
-                    <span className="font-mono text-white">
-                      ${plan.financials.cryoSalvageFeeUsd.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sky-100/80">Cryptographic Audit Hash</span>
-                    <span className="font-mono text-sky-200/70">{plan.auditHash.slice(0, 28)}...</span>
-                  </div>
+                <div className="space-y-1.5">
+                  {plan.bids.slice(0, 2).map((b, idx) => {
+                    const revealed = offersReceived;
+                    const pct = revealed
+                      ? Math.min(100, Math.round((b.bidUsd / plan.container.spec.cargoValueUsd) * 140))
+                      : 0;
+                    const isAr = b.channel.includes("(AR)");
+                    const highlight = b.isWinner && recoveryReady;
+                    return (
+                      <div key={b.id} className="rounded-lg bg-[#F4F7FA] border border-[#D6E1EA] px-2.5 py-1.5 space-y-1">
+                        <div dir="ltr" className="flex items-center justify-between font-mono text-[10px] gap-3">
+                          {revealed ? (
+                            <span
+                              dir={isAr ? "rtl" : "ltr"}
+                              className={`min-w-0 flex-1 truncate text-left ${
+                                highlight ? "text-[#0E7F60] font-bold" : "text-[#47607E]"
+                              }`}
+                            >
+                              {b.buyerName}
+                            </span>
+                          ) : (
+                            <span className="min-w-0 flex-1 text-[#8A9BAD] truncate">
+                              {workflowsActive ? `Awaiting offer ${idx + 1}…` : "—"}
+                            </span>
+                          )}
+                          <span
+                            dir="ltr"
+                            className={`shrink-0 pl-1 ${
+                              highlight ? "text-[#081525] font-bold" : "text-[#47607E]"
+                            }`}
+                          >
+                            {revealed ? `$${b.bidUsd.toLocaleString()}` : "—"}
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-[#DFE9F1] overflow-hidden">
+                          <motion.div
+                            animate={{ width: `${pct}%` }}
+                            transition={{ duration: 0.5 }}
+                            className="h-full rounded-full"
+                            style={{ backgroundColor: highlight ? "#119C76" : "#2563EB" }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-visible:translate-y-0 transition-transform duration-200 bg-[#081525] px-3.5 py-1.5 text-[10px] text-white">
+                  <span className="text-[#8FD8E4]">Now:</span>{" "}
+                  {recoveryReady
+                    ? `Best eligible: ${plan.winningBid.buyerName.split(" ").slice(0, 3).join(" ")}`
+                    : offersReceived
+                      ? "Comparing buyer offers"
+                      : workflowsActive
+                        ? "Negotiating with buyers (EN/AR)"
+                        : "Waiting for strategy"}
+                </div>
+              </button>
+
+              {/* CARD 03: CUSTOMS */}
+              <button
+                type="button"
+                onClick={() => setDockTab((t) => (t === "docs" ? null : "docs"))}
+                aria-label="Open customs document details"
+                className="group flex-1 text-left glass-panel hover:border-[#08B4CB]/60 rounded-2xl p-3.5 flex flex-col justify-between gap-2 relative overflow-hidden transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2563EB]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-xs font-bold text-[#081525] whitespace-nowrap">
+                    <FileCheck2 className="h-3.5 w-3.5 text-[#08B4CB] shrink-0" />
+                    03 · Customs · Mirsal-2
+                  </span>
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-[#EAF7F9] border border-[#B9E3EA] px-2 py-0.5 font-mono text-[9px] font-bold text-[#0A7F90]">
+                    {allApproved ? "SUBMIT-READY · SIM" : customsDrafted ? "DRAFT READY · SIM" : workflowsActive ? "PREPARING…" : "STANDBY"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 font-mono text-[10px]">
+                  {[
+                    { k: "HS", v: plan.container.hsCode.slice(0, 7), ready: workflowsActive },
+                    { k: "Mode", v: grade === "GRADE_C" ? "Bio" : grade === "GRADE_B" ? "Process" : "Local", ready: offersReceived },
+                    { k: "Buyer", v: plan.winningBid.buyerName.split(" ").slice(0, 2).join(" "), ready: customsDrafted },
+                    { k: "Slot", v: "Gate 4", ready: customsDrafted },
+                  ].map((item) => (
+                    <div
+                      key={item.k}
+                      className={`rounded-lg border px-2 py-1 flex items-center justify-between gap-1 transition ${
+                        item.ready
+                          ? "bg-[#F4F7FA] border-[#D6E1EA] text-[#081525]"
+                          : "bg-white border-[#E3EAF0] text-[#94A3B8]"
+                      }`}
+                    >
+                      <span className="truncate">
+                        <span className="text-[#5A718C]">{item.k}:</span> {item.ready ? item.v : "…"}
+                      </span>
+                      <Check
+                        className={`h-3 w-3 shrink-0 ${
+                          item.ready ? "text-[#119C76]" : "text-[#CBD5E1]"
+                        }`}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-[#DFE9F1] overflow-hidden">
+                  <motion.div
+                    animate={{ width: customsDrafted ? "100%" : offersReceived ? "60%" : workflowsActive ? "30%" : "0%" }}
+                    transition={{ duration: 0.45 }}
+                    className="h-full bg-[#08B4CB]"
+                  />
+                </div>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 group-focus-visible:translate-y-0 transition-transform duration-200 bg-[#081525] px-3.5 py-1.5 text-[10px] text-white">
+                  <span className="text-[#8FD8E4]">Now:</span>{" "}
+                  {customsDrafted ? "Amendment drafted · open to inspect" : workflowsActive ? "Preparing customs amendment" : "Waiting for strategy"}
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* STRATEGIC DEEP OCEAN NAVY DUAL-KEY APPROVAL BAR (High-Contrast Anchor!) */}
+          <div
+            className={`shrink-0 rounded-2xl border pl-10 sm:pl-4 pr-4 py-2.5 flex flex-wrap items-center justify-between gap-3 transition-all duration-500 shadow-lg ${
+              allApproved
+                ? "bg-[#0B4A3A] border-[#119C76] text-white"
+                : "bg-[#081525] border-[#1C3550] text-white"
+            }`}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={!approvalsUnlocked}
+                onClick={() => setSafetyOk((v) => !v)}
+                className={`disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                  safetyOk
+                    ? "border-[#119C76] bg-[#119C76]/20 text-[#B5E0CF]"
+                    : "border-white/20 bg-white/8 text-[#DFE9F1] hover:bg-white/15"
+                }`}
+              >
+                {safetyOk ? <Check className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5 text-[#08B4CB]" />}
+                <span>{safetyConditionText}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={!approvalsUnlocked}
+                onClick={() => setOwnerApproved((v) => !v)}
+                className={`disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                  ownerApproved
+                    ? "bg-[#119C76] text-white"
+                    : "bg-[#2563EB] hover:bg-[#1D4ED8] text-white shadow-sm"
+                }`}
+              >
+                {ownerApproved ? <Check className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                <span>{ownerApproved ? "Owner Signed" : "1. Cargo Owner"}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={!approvalsUnlocked}
+                onClick={() => setInsurerApproved((v) => !v)}
+                className={`disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                  insurerApproved
+                    ? "bg-[#119C76] text-white"
+                    : "bg-[#08B4CB] hover:bg-[#0891B2] text-[#081525] shadow-sm"
+                }`}
+              >
+                {insurerApproved ? <Check className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                <span>{insurerApproved ? "Insurer Signed" : "2. Insurer"}</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3 font-mono text-xs">
+              <span className="hidden sm:flex items-center gap-1.5 text-[#5CC9A4] font-bold">
+                <Leaf className="h-3.5 w-3.5" />
+                {plan.financials.co2eSavedTons}t CO₂e
+              </span>
+              {allApproved ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#119C76] px-3 py-1 text-[10px] font-bold text-white">
+                  <Truck className="h-3.5 w-3.5" />
+                  CONFIRMED &amp; DISPATCHED (SIM) · {executedAt}
+                </span>
+              ) : (
+                <span className="rounded-full border border-white/20 bg-white/8 px-3 py-1 text-[10px] text-[#DFE9F1]">
+                  {approvalsUnlocked ? "AWAITING CLEARANCE + DUAL-KEY · SIM" : "AGENT RUNNING · APPROVALS LOCKED"}
+                </span>
+              )}
+            </div>
+          </div>
+        </main>
+
+        {/* DOCKED, RESIZABLE WHITE/ICE SIDE PANEL ON DESKTOP */}
+        <AnimatePresence>
+          {dockTab && (
+            <motion.aside
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: dockWidth, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ duration: 0.25 }}
+              style={{ width: dockWidth }}
+              className="hidden lg:flex shrink-0 h-full bg-white border-l border-[#D6E1EA] flex-col relative shadow-[-8px_0_30px_rgba(8,29,63,0.06)]"
+            >
+              {/* Drag-to-Resize Handle */}
+              <div
+                onMouseDown={() => {
+                  isResizingRef.current = true;
+                  document.body.style.cursor = "col-resize";
+                }}
+                title="Drag to resize panel"
+                className="absolute left-0 top-0 bottom-0 w-2 -translate-x-1 cursor-col-resize z-20 flex items-center justify-center group"
+              >
+                <div className="h-10 w-1 rounded-full bg-[#CBD8E3] group-hover:bg-[#2563EB] transition flex items-center justify-center">
+                  <GripVertical className="h-3 w-3 text-[#2563EB] opacity-0 group-hover:opacity-100" />
                 </div>
               </div>
-            )}
-          </section>
-        </div>
-      )}
+
+              {/* Panel Header */}
+              <div className="px-4 py-3 border-b border-[#D6E1EA] flex items-center justify-between gap-2 bg-[#F4F7FA]">
+                <div className="inline-flex rounded-xl bg-white border border-[#D6E1EA] p-0.5">
+                  {(
+                    [
+                      { id: "whatsapp", label: "Negotiate" },
+                      { id: "map", label: "Map & Lab" },
+                      { id: "docs", label: "Docs" },
+                      { id: "chat", label: "AI Agent" },
+                    ] as const
+                  ).map((tb) => (
+                    <button
+                      key={tb.id}
+                      onClick={() => setDockTab(tb.id)}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                        dockTab === tb.id
+                          ? "bg-[#2563EB] text-white"
+                          : "text-[#47607E] hover:text-[#081525]"
+                      }`}
+                    >
+                      {tb.label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  onClick={() => setDockTab(null)}
+                  className="rounded-lg p-1 text-[#5A718C] hover:text-[#081525] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Panel Body */}
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col">
+                {dockTab === "whatsapp" && !offersReceived && (
+                  <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-5 space-y-3">
+                    <div className="text-xs font-bold text-[#081525]">
+                      {workflowsActive ? "Agent is contacting buyers (EN/AR)…" : "Negotiation starts after strategy selection"}
+                    </div>
+                    <div className="space-y-2">
+                      <div className="h-8 w-3/4 rounded-xl bg-[#DFE9F1] animate-pulse" />
+                      <div className="h-8 w-2/3 ml-auto rounded-xl bg-[#DFE9F1] animate-pulse" />
+                    </div>
+                  </div>
+                )}
+
+                {dockTab === "whatsapp" && offersReceived && (
+                  <WhatsAppNegotiationPane
+                    messages={whatsappThread}
+                    safetyGrade={grade}
+                    topBidUsd={plan.winningBid.bidUsd}
+                    winningBuyerName={plan.winningBid.buyerName}
+                    rulHours={plan.spoilage.remainingUsefulLifeHours}
+                    isConfirmedOffer={allApproved}
+                    onSendWhatsAppNegotiation={(txt) => sendMessage(txt)}
+                    isBusy={isBusy}
+                  />
+                )}
+
+                {dockTab === "map" && (
+                  <div className="space-y-4">
+                    <DubaiPortMap
+                      container={plan.container}
+                      activeGrade={grade}
+                      rescueExecuted={allApproved}
+                      buyerName={plan.winningBid.buyerName}
+                    />
+                    <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-4 space-y-4">
+                      <ThermalChart spec={plan.container.spec} readings={plan.container.readings} />
+                      <div className="pt-3 border-t border-[#D6E1EA] space-y-3">
+                        <div>
+                          <div className="flex justify-between text-xs mb-1.5">
+                            <span className="text-[#47607E] font-medium flex items-center gap-1.5">
+                              <SlidersHorizontal className="h-3.5 w-3.5 text-[#2563EB]" />
+                              Port Delay
+                            </span>
+                            <span className="font-mono font-bold text-[#2563EB]">{liveDelay}h</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={12}
+                            max={160}
+                            step={4}
+                            value={liveDelay}
+                            onChange={(e) => applyLiveWhatIf(Number(e.target.value), tempSpikeC)}
+                            className="arctic-slider w-full"
+                          />
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-xs mb-1.5">
+                            <span className="text-[#47607E] font-medium flex items-center gap-1.5">
+                              <Flame className="h-3.5 w-3.5 text-[#E5A32B]" />
+                              Temp Spike
+                            </span>
+                            <span className="font-mono font-bold text-[#B45309]">+{tempSpikeC}°C</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={12}
+                            step={1}
+                            value={tempSpikeC}
+                            onChange={(e) => applyLiveWhatIf(liveDelay, Number(e.target.value))}
+                            className="arctic-slider w-full"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {dockTab === "docs" && !docsGenerated && (
+                  <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-5 space-y-3">
+                    <div className="text-xs font-bold text-[#081525]">
+                      {workflowsActive ? "Agent is extracting documents…" : "Documents not generated yet"}
+                    </div>
+                    <div className="space-y-2">
+                      <div className="h-2 w-4/5 rounded bg-[#DFE9F1] animate-pulse" />
+                      <div className="h-2 w-3/5 rounded bg-[#DFE9F1] animate-pulse" />
+                      <div className="h-2 w-2/3 rounded bg-[#DFE9F1] animate-pulse" />
+                    </div>
+                  </div>
+                )}
+
+                {dockTab === "docs" && docsGenerated && (
+                  <div className="space-y-4">
+                    <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#081525]">Sue &amp; Labor Notice · Draft (Simulated)</span>
+                        <div className="flex gap-1.5">
+                          <button
+                            onClick={() => copyDoc("sue", plan.sueAndLaborNotice)}
+                            className="rounded-lg border border-[#D6E1EA] bg-white px-2 py-1 text-[10px] font-semibold text-[#081525] flex items-center gap-1 cursor-pointer"
+                          >
+                            <Copy className="h-3 w-3" />
+                            {copiedDoc === "sue" ? "Copied" : "Copy"}
+                          </button>
+                          <button
+                            onClick={() => downloadFile(`${plan.runId}_Sue_and_Labor.txt`, plan.sueAndLaborNotice)}
+                            className="rounded-lg bg-[#2563EB] px-2.5 py-1 text-[10px] font-bold text-white flex items-center gap-1 cursor-pointer"
+                          >
+                            <Download className="h-3 w-3" />
+                            .txt
+                          </button>
+                        </div>
+                      </div>
+                      <pre className="whitespace-pre-wrap font-mono text-[10.5px] bg-white border border-[#D6E1EA] rounded-xl p-3 text-[#1E3A5F] leading-relaxed">
+                        {plan.sueAndLaborNotice}
+                      </pre>
+                    </div>
+
+                    <div className="rounded-2xl bg-[#F4F7FA] border border-[#D6E1EA] p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#081525]">{customsDrafted ? "Mirsal-2 Amendment · Draft (Simulated)" : "Mirsal-2 Amendment · Preparing…"}</span>
+                        <button
+                          onClick={() =>
+                            downloadFile(
+                              `${plan.runId}_Mirsal2.json`,
+                              JSON.stringify(plan.mirsal2AmendmentPacket, null, 2),
+                              "application/json"
+                            )
+                          }
+                          className="rounded-lg bg-[#081525] px-2.5 py-1 text-[10px] font-bold text-white flex items-center gap-1 cursor-pointer"
+                        >
+                          <Download className="h-3 w-3" />
+                          .json
+                        </button>
+                      </div>
+                      <pre className="font-mono text-[10.5px] bg-white border border-[#D6E1EA] rounded-xl p-3 text-[#1E3A5F] overflow-x-auto">
+                        {JSON.stringify(plan.mirsal2AmendmentPacket, null, 2)}
+                      </pre>
+                    </div>
+                  </div>
+                )}
+
+                {dockTab === "chat" && (
+                  <div className="flex flex-col flex-1 min-h-0">
+                    <div className="flex-1 overflow-y-auto space-y-3.5 pr-1">
+                      {turns.map((turn) => (
+                        <div key={turn.id} className="space-y-2">
+                          {turn.role === "user" ? (
+                            <div className="flex justify-end">
+                              <div
+                                dir={/[\u0600-\u06FF]/.test(turn.text) ? "rtl" : "ltr"}
+                                className="max-w-[88%] rounded-xl rounded-tr-sm bg-[#2563EB] px-3 py-2 text-xs text-white shadow-2xs"
+                              >
+                                {turn.attachedFile && (
+                                  <div className="mb-1 font-mono text-[10px] text-[#DFE9F1]">
+                                    CSV: {turn.attachedFile}
+                                  </div>
+                                )}
+                                {turn.text}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="space-y-2">
+                              {turn.activities && turn.activities.length > 0 && (
+                                <div className="space-y-1">
+                                  {turn.activities.map((act, i) => (
+                                    <div
+                                      key={i}
+                                      className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-[10.5px] ${
+                                        act.status === "blocked"
+                                          ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+                                          : "border-[#D6E1EA] bg-[#F4F7FA] text-[#47607E]"
+                                      }`}
+                                    >
+                                      {act.status === "blocked" ? (
+                                        <ShieldAlert className="h-3.5 w-3.5 text-[#EF4444] shrink-0 mt-0.5" />
+                                      ) : (
+                                        <CheckCircle2 className="h-3.5 w-3.5 text-[#119C76] shrink-0 mt-0.5" />
+                                      )}
+                                      <span>{act.label}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                              <FormattedMessage text={turn.text} />
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                      {isBusy && (
+                        <div className="flex items-center gap-2 font-mono text-[11px] text-[#2563EB]">
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <span>Coordinating rescue...</span>
+                        </div>
+                      )}
+                      <div ref={chatEndRef} />
+                    </div>
+
+                    <div className="pt-3 mt-3 border-t border-[#D6E1EA] space-y-2">
+                      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                        {grade !== "GRADE_C" && (
+                          <button
+                            onClick={() => sendMessage("Counter-offer the top buyer for 7% higher")}
+                            className="shrink-0 rounded-lg border border-[#B5E0CF] bg-[#EAF6F1] px-2.5 py-1 font-mono text-[10px] font-bold text-[#0E7F60] cursor-pointer"
+                          >
+                            Counter +7%
+                          </button>
+                        )}
+                        <button
+                          onClick={() => sendMessage("احسب الصلاحية لو التأخير وصل 96 ساعة")}
+                          className="shrink-0 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-[10px] font-bold text-[#2563EB] cursor-pointer"
+                        >
+                          تأخير 96 ساعة
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-2 rounded-xl border border-[#CBD8E3] bg-[#F4F7FA] px-3 py-2 focus-within:border-[#2563EB] focus-within:bg-white transition">
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept=".csv,.txt"
+                          onChange={handleCsvPick}
+                          className="hidden"
+                        />
+                        <button
+                          onClick={() => fileInputRef.current?.click()}
+                          title="Attach reefer CSV"
+                          className="text-[#2563EB] cursor-pointer"
+                        >
+                          <Paperclip className="h-4 w-4" />
+                        </button>
+                        <input
+                          type="text"
+                          value={input}
+                          onChange={(e) => setInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              sendMessage(input);
+                            }
+                          }}
+                          placeholder={pendingCsvName ? `CSV: ${pendingCsvName}` : "Message agent (EN / AR)..."}
+                          className="flex-1 bg-transparent text-xs text-[#081525] placeholder:text-[#64748B] focus:outline-none"
+                        />
+                        <button
+                          onClick={() => sendMessage(input)}
+                          disabled={!input.trim() || isBusy}
+                          className="h-7 w-7 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-35 flex items-center justify-center text-white cursor-pointer"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </motion.aside>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* SETTINGS MODAL */}
+      <AnimatePresence>
+        {settingsOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-[#081525]/45 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setSettingsOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.96, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.96, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl bg-white border border-[#D6E1EA] p-6 space-y-5 shadow-2xl"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-bold text-[#081525]">
+                  <KeyRound className="h-4 w-4 text-[#2563EB]" />
+                  <span>Agent Settings &amp; Integrations</span>
+                </div>
+                <button
+                  onClick={() => setSettingsOpen(false)}
+                  className="text-[#5A718C] hover:text-[#081525] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[#5A718C]">
+                  Optional Gemini API Key (Live LLM Reasoning)
+                </label>
+                <input
+                  type="password"
+                  value={geminiApiKey}
+                  onChange={(e) => setGeminiApiKey(e.target.value)}
+                  placeholder="AIza..."
+                  className="w-full rounded-xl bg-[#F4F7FA] border border-[#D6E1EA] px-3.5 py-2.5 text-xs text-[#081525] focus:outline-none focus:border-[#2563EB]"
+                />
+              </div>
+
+              <div className="rounded-xl bg-[#F4F7FA] border border-[#D6E1EA] p-3.5 space-y-1.5 font-mono text-[11px]">
+                <div className="flex justify-between">
+                  <span className="text-[#47607E]">Q10 Decay &amp; HACCP Math</span>
+                  <span className="text-[#119C76] font-bold">REAL ENGINE</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#47607E]">Gemini Reasoning</span>
+                  <span className={geminiApiKey ? "text-[#119C76] font-bold" : "text-[#E5A32B] font-bold"}>
+                    {geminiApiKey ? "LIVE CONNECTED" : "SIMULATED FALLBACK"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#47607E]">WhatsApp / Mirsal-2 / Insurer</span>
+                  <span className="text-[#E5A32B] font-bold">SIMULATED DEMO</span>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setSettingsOpen(false)}
+                className="w-full rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] py-2.5 text-xs font-bold text-white shadow-sm cursor-pointer"
+              >
+                Save &amp; Close
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
