@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React from "react";
 import { CargoSpec, TempReading } from "@/lib/spoilageEngine";
@@ -37,33 +37,33 @@ export function ThermalChart({ spec, readings }: Props) {
   const peak = sorted.reduce((acc, r) => (r.tempC > acc.tempC ? r : acc), sorted[0]);
   const hasBreach = peak.tempC > spec.criticalBreachTempC;
   const hasWarn = peak.tempC > spec.maxSafeTempC;
-  const strokeColor = hasBreach ? "#DC2626" : hasWarn ? "#D97706" : "#0F4C81";
+  const strokeColor = hasBreach ? "#EF4444" : hasWarn ? "#F59E0B" : "#2563EB";
 
   return (
     <div className="w-full">
       <div className="flex items-center justify-between gap-2 mb-3">
         <div>
-          <h3 className="text-sm font-semibold text-[#0F172A]">Reefer Thermal Telemetry</h3>
-          <p className="text-xs text-[#64748B]">
+          <h3 className="text-sm font-bold text-[#081D3F]">Reefer Thermal Telemetry</h3>
+          <p className="font-mono text-[11px] text-[#47607E]">
             Optimal {spec.optimalTempC}°C · Peak {peak.tempC.toFixed(1)}°C at {peak.hourOffset}h
           </p>
         </div>
-        <div className="flex items-center gap-3 text-[11px] font-medium text-[#64748B]">
+        <div className="flex items-center gap-3 font-mono text-[10px] text-[#47607E]">
           <span className="flex items-center gap-1.5">
-            <span className="inline-block w-2.5 h-0.5 bg-[#D97706]" />
+            <span className="inline-block w-2.5 h-0.5 bg-[#F59E0B]" />
             Safe {spec.maxSafeTempC}°C
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block w-2.5 h-0.5 bg-[#DC2626]" />
+            <span className="inline-block w-2.5 h-0.5 bg-[#EF4444]" />
             HACCP {spec.criticalBreachTempC}°C
           </span>
         </div>
       </div>
 
-      <svg viewBox="0 0 520 178" className="w-full h-[186px] block">
+      <svg viewBox="0 0 520 178" className="w-full h-[180px] block">
         <defs>
-          <linearGradient id="thermalArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={strokeColor} stopOpacity="0.2" />
+          <linearGradient id="thermalAreaBright" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={strokeColor} stopOpacity="0.22" />
             <stop offset="100%" stopColor={strokeColor} stopOpacity="0.01" />
           </linearGradient>
         </defs>
@@ -72,25 +72,18 @@ export function ThermalChart({ spec, readings }: Props) {
           const y = toY(tick);
           return (
             <g key={tick}>
-              <line x1={left} y1={y} x2={right} y2={y} stroke="#F1F5F9" strokeWidth="1" />
-              <text
-                x={left - 8}
-                y={y + 3.5}
-                textAnchor="end"
-                fill="#94A3B8"
-                fontSize="10"
-                fontFamily="var(--font-mono)"
-              >
+              <line x1={left} y1={y} x2={right} y2={y} stroke="#E2EEFC" strokeWidth="1" />
+              <text x={left - 8} y={y + 3.5} textAnchor="end" fill="#64748B" fontSize="10" fontFamily="var(--font-mono)">
                 {tick}°
               </text>
             </g>
           );
         })}
 
-        <line x1={left} y1={safeY} x2={right} y2={safeY} stroke="#D97706" strokeWidth="1" strokeDasharray="4 4" />
-        <line x1={left} y1={critY} x2={right} y2={critY} stroke="#DC2626" strokeWidth="1" strokeDasharray="4 4" />
+        <line x1={left} y1={safeY} x2={right} y2={safeY} stroke="#F59E0B" strokeOpacity="0.7" strokeWidth="1" strokeDasharray="4 4" />
+        <line x1={left} y1={critY} x2={right} y2={critY} stroke="#EF4444" strokeOpacity="0.75" strokeWidth="1" strokeDasharray="4 4" />
 
-        <path d={areaPath} fill="url(#thermalArea)" />
+        <path d={areaPath} fill="url(#thermalAreaBright)" />
         <path d={linePath} fill="none" stroke={strokeColor} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
 
         {sorted.map((r, i) => (
@@ -100,7 +93,7 @@ export function ThermalChart({ spec, readings }: Props) {
             cy={toY(r.tempC)}
             r={r === peak ? "4.5" : "3"}
             fill="#FFFFFF"
-            stroke={r.tempC > spec.criticalBreachTempC ? "#DC2626" : strokeColor}
+            stroke={r.tempC > spec.criticalBreachTempC ? "#EF4444" : strokeColor}
             strokeWidth="2.2"
           />
         ))}
@@ -111,7 +104,7 @@ export function ThermalChart({ spec, readings }: Props) {
             x={toX(r.hourOffset)}
             y={172}
             textAnchor="middle"
-            fill="#94A3B8"
+            fill="#64748B"
             fontSize="10"
             fontFamily="var(--font-mono)"
           >

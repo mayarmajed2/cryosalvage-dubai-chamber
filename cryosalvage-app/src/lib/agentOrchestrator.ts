@@ -71,8 +71,12 @@ export function runAutonomousRescueOrchestrator(
     effectiveDelay
   );
 
-  const nowIso = new Date().toISOString();
-  const runId = `CS-${effectiveContainer.containerNo.slice(0, 4)}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const nowIso = "2026-12-18T10:30:00.000Z";
+  const deterministicCode =
+    effectiveContainer.containerNo
+      .split("")
+      .reduce((acc, ch) => acc + ch.charCodeAt(0), effectiveDelay) % 9000 + 1000;
+  const runId = `CS-${effectiveContainer.containerNo.slice(0, 4)}-${deterministicCode}`;
 
   // Build grade-compliant auction bids
   let bids: AuctionBid[] = [];
@@ -212,7 +216,7 @@ Accept binding local distress offer from ${winningBid.buyerName} (${winningBid.l
     declaredSalvageValueUSD: salvageRecoveredUsd,
     haccpSafetyGrade: spoilage.safetyGrade,
     dubaiMunicipalitySurveyorFlag: spoilage.dmSurveyorRequired,
-    localReeferTruckSlot: `JAFZA-GATE4-SLOT-${Math.floor(100 + Math.random() * 899)}`,
+    localReeferTruckSlot: `JAFZA-GATE4-SLOT-${(deterministicCode % 899) + 100}`,
     status: "READY_FOR_CUSTOMS_BROKER_UPLOAD_POST_HITL",
   };
 
