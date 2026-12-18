@@ -2,25 +2,8 @@ import { NextResponse } from "next/server";
 import { JEBEL_ALI_CONTAINERS, ContainerScenario } from "@/lib/mockContainers";
 import { parseReeferCsv } from "@/lib/spoilageEngine";
 import { runAutonomousRescueOrchestrator, RescuePlan } from "@/lib/agentOrchestrator";
-
-export interface WhatsAppMessage {
-  id: string;
-  sender: "agent" | "buyer";
-  buyerName: string;
-  lang: "EN" | "AR";
-  text: string;
-  time: string;
-  bidAmountUsd?: number;
-}
-
-export interface AgentApiResponse {
-  reply: string;
-  activeTab: "whatsapp" | "map" | "docs" | "settlement";
-  toolCalls: { name: string; status: "done" | "blocked"; detail: string }[];
-  plan: RescuePlan;
-  whatsappThread: WhatsAppMessage[];
-  counterOfferAccepted?: boolean;
-}
+import type { WhatsAppMessage, AgentApiResponse } from "@/lib/agentTypes";
+export type { WhatsAppMessage, AgentApiResponse };
 
 function buildInitialWhatsAppThread(plan: RescuePlan): WhatsAppMessage[] {
   const { container, spoilage, bids } = plan;

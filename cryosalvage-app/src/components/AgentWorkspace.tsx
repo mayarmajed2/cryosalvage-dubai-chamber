@@ -40,7 +40,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { AgentApiResponse, WhatsAppMessage } from "@/app/api/agent/route";
+import { AgentApiResponse, WhatsAppMessage } from "@/lib/agentTypes";
 import { JEBEL_ALI_CONTAINERS } from "@/lib/mockContainers";
 import { RescuePlan, runAutonomousRescueOrchestrator } from "@/lib/agentOrchestrator";
 import { CryoSalvageLogo } from "./landing/CryoSalvageLogo";
@@ -296,18 +296,20 @@ export function AgentWorkspace() {
       setWhatsappThread([
         {
           id: `wa-sys-${c.id}`,
-          sender: "CryoSalvage AI",
-          role: "agent",
+          sender: "agent",
+          buyerName: "CryoSalvage AI",
+          lang: "EN",
           time: "09:14",
           text: `Automated distress alert dispatched for ${c.containerNo} (${c.spec.weightTons} MT ${c.spec.commodity}). Safety grade: ${fallbackPlan.spoilage.safetyGrade}.`,
         },
         ...fallbackPlan.bids.map((b, i) => ({
           id: `wa-bid-${b.id}`,
-          sender: b.buyerName,
-          role: "buyer" as const,
+          sender: "buyer" as const,
+          buyerName: b.buyerName,
+          lang: (b.channel.includes("(AR)") ? "AR" : "EN") as "AR" | "EN",
           time: `09:${16 + i * 2}`,
           text: `${b.messageSnippet} — Offer: $${b.bidUsd.toLocaleString()} (Pickup ETA: ${b.pickupEtaHours}h).`,
-          bidUsd: b.bidUsd,
+          bidAmountUsd: b.bidUsd,
         })),
       ]);
       setTurns([
@@ -316,10 +318,10 @@ export function AgentWorkspace() {
           role: "agent",
           text: `I triaged **${c.containerNo}** (${c.spec.commodity}) at **${c.terminal}**.\n\n- **Q10 & HACCP Verdict:** **${fallbackPlan.spoilage.remainingUsefulLifeHours}h** remaining shelf life (**${fallbackPlan.spoilage.safetyGrade}**).\n- **Top Eligible Offer:** **$${fallbackPlan.financials.salvageRecoveredUsd.toLocaleString()}** from **${fallbackPlan.winningBid.buyerName}**.\n- **Filings Prepared:** Drafted Clause 16 *Sue & Labor* notice and *Mirsal-2* amendment (Simulated).`,
           activities: [
-            { label: `Q10 shelf-life & HACCP check — ${fallbackPlan.spoilage.safetyGrade}`, status: "completed" },
-            { label: `Clause 16 policy review — ${c.policyNumber}`, status: "completed" },
-            { label: `Local buyer outreach — Top bid $${fallbackPlan.financials.salvageRecoveredUsd.toLocaleString()}`, status: "completed" },
-            { label: `Mirsal-2 customs staged — Gate 4`, status: "completed" },
+            { label: `Q10 shelf-life & HACCP check — ${fallbackPlan.spoilage.safetyGrade}`, status: "done" },
+            { label: `Clause 16 policy review — ${c.policyNumber}`, status: "done" },
+            { label: `Local buyer outreach — Top bid $${fallbackPlan.financials.salvageRecoveredUsd.toLocaleString()}`, status: "done" },
+            { label: `Mirsal-2 customs staged — Gate 4`, status: "done" },
           ],
         },
       ]);
@@ -421,18 +423,20 @@ export function AgentWorkspace() {
           ...prev,
           {
             id: `wa-c-${Date.now()}`,
-            sender: "CryoSalvage AI",
-            role: "agent",
+            sender: "agent",
+            buyerName: plan.winningBid.buyerName,
+            lang: "EN",
             time: "Now",
             text: `Counter-offer sent to ${plan.winningBid.buyerName}: $${bump.toLocaleString()} (Simulated).`,
           },
           {
             id: `wa-a-${Date.now() + 1}`,
-            sender: plan.winningBid.buyerName,
-            role: "buyer",
+            sender: "buyer",
+            buyerName: plan.winningBid.buyerName,
+            lang: "EN",
             time: "Now",
             text: `Accepted conditional counter-offer at $${bump.toLocaleString()} pending Dual-Key approval.`,
-            bidUsd: bump,
+            bidAmountUsd: bump,
           },
         ]);
         setTurns((prev) => [

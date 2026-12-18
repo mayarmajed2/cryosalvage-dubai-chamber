@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Sliders,
 } from "lucide-react";
-import { WhatsAppMessage } from "@/app/api/agent/route";
+import { WhatsAppMessage } from "@/lib/agentTypes";
 import { SafetyGrade } from "@/lib/spoilageEngine";
 
 interface Props {
